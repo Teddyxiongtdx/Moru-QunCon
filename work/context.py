@@ -10,6 +10,7 @@ import time
 import json
 import random
 import secrets
+import html
 import csv
 import io
 from datetime import datetime, timedelta
@@ -64,6 +65,11 @@ def put(data, keys, value):
 
     return root
 
+def escape(values, do_escape=True):
+    if not do_escape:
+        return values
+    return [html.escape(str(v)) for v in values]
+
 REM = {
     'setting_sep': re.compile(r'\n(?:={3,10}|\+{3,10}|%{3,10})\s?\n'),
     'defender_drive_search': re.compile(r'^(?!.*(?:诈骗|防诈|被骗|反诈)).*?(?:(?<![隐自无窃公])私(?![有自人事心密])|加我|加q|日进|处对象|贷款|低资费|接.*活|滴滴|挣米|赚米|兼职|(?<!\d)(?:\d+\.\d+|\d+)\s*[元米块])'),
@@ -88,11 +94,13 @@ class Context:
         self.csv = csv
         self.io = io
         self.time = time
+        self.html = html
 
         self.lock = lock
         self.pick_dm = pick_dm
         self.pick = pick
         self.put = put
+        self.escape = escape
 
         self.GList = []
         self.GS = {}

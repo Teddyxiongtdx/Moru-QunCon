@@ -9,33 +9,42 @@ import traceback
 # --------------------------------
 # Root Defender. -----------------
 
-async def _erase(m:GroupMessage, erase= True, middle= None, x:Context= x):
+async def _erase(m:GroupMessage,  *, reason, deal, records, erase= True):
     if erase:
         await x.yh.Api.delete_message(m.msgid, chat_id= m.gid, chat_type= "group")
 
-    # await PunishShowGroup(c, warn, reason, groupset, msgx, grouprecord, records)
-    # await PunishToUser(c, groupset, msgx, reason)
+    if _not_spam(m, records):             # make sure that msg would not spam
+        await _show_msg(m, deal['re_group'], reason, erase= erase)
+    await _show_msg_user(m, deal['re_user'], reason)
     # if warn==2 and groupset.get("setting",{}).get("dropbot",True):
     #     await PunishBot(c, msgx)
+    _recorder(m, records, reason)
 
 
 async def root(m, method, gs, ss, gtemp, relay= True, x:Context= x):
-    gs_def  = gs['defender']
-    ss_cre  = ss['credit']
+    gs_defender  = gs['defender']
+    ss_credit  = ss['credit']
 
     try:
         if method =="user":
-            _detect_user_risk(m, gs_def, ss_cre)
+            _detect_user_risk(m, gs_defender, ss_credit)
         else:
-            _detect_content_risk(m, gs_def, ss_cre)
+            _detect_content_risk(m, gs_defender, ss_credit)
+
     except Hate as e:
-        gs_deal = gs['information']['deal']
-        gs_records = gs['records']
-        if e.level ==2 or not gs_deal['dlt_warn']:
-            return await _erase(m, erase= True)
+        info = {
+            'reason': e.reason, 
+            'deal': gs['information']['deal'], 
+            'records': gs['records']
+        }
+        if e.level ==2 or not info['deal']['dlt_warn']:
+            if _repeatedly(info['records'], m):
+                await _ban()
+            return await _erase(m, erase=True, **info)
         else:
-            if len([r for r in gs_records if r['time'] >m.time -15 and r['sid'] ==m.sid]) >=4:
-                return await _erase(m, erase= True, middle= _ban)
+            return await _erase(m, erase=True, **info)
+
+                
 
 
 # --------------------------------
@@ -52,15 +61,15 @@ def _detect_user_risk(m:GroupMessage, gs, credit, x:Context= x):
 
         # has_sdk_ad
         if gs['Mad'] and "yunhu://ad?id=" in msg:
-            raise Hate("[AD] Commercial AD Founded.")
+            raise Hate("[AD] 发现变现广告")
 
         group_ad = ("yunhu://chat-add?id=", "yhfx.jwznb.com/share", "yhchat.com/group/homepage")
         if gs['Gad'] and any(ad in msg for ad in group_ad):
-            raise Hate("[AD] Group AD (Engage) Founded.")
+            raise Hate("[AD] 本群不允许群宣传")
 
         # has_talk_ad
         if gs['Sad'] and "yunhu://alley-detail" in msg:
-            raise Hate("[AD] Channel AD (Engage) Founded.")
+            raise Hate("[AD] 本群不允许社区宣传")
 
     # Then S-user can be passed.
     if m.sid in gs['userS']:
@@ -70,9 +79,9 @@ def _detect_user_risk(m:GroupMessage, gs, credit, x:Context= x):
 
     # And F-user should be blocked
     if m.sid in gs['userF']:
-        raise Hate("[Isolate] The sender was left out by the whole group.")
+        raise Hate("[Isolate] 用户被本群隔离")
     if credit <0 and gs['cloudF']:
-        raise Hate("<Yunhu-Core> The sender was frozen out by yunhu-core.")
+        raise Hate("<Yunhu-Core> 用户被云湖核心统一隔离")
 
     return
 
@@ -86,7 +95,7 @@ def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
             pass
         elif  any(w in m.mcomsg            for w in gs['wordF']['wd']) or \
               any(x.re.search(p, m.mcomsg) for p in gs['wordF']['zz']):
-            raise Hate("<Word> Word banned by group.", level= 1)
+            raise Hate("<Word> 违禁词", level= 1)
             # In reality, showing the banned word directly may let user escape it too easily.
             # And when user asks for help, admin can tell him the word by using setting permission.
     
@@ -101,14 +110,15 @@ def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
     if gs['spam']:   # g-spam(so much msg)
         sames, diffs = histories['g']['sames'], histories['g']['diffs']
         if   len(sames) >=6 or len(diffs) >=6:   # >=6 within this msg
-            raise Hate("[Special] Spam(刷屏).")
+            raise Hate("[Special] 刷屏")
         elif len(sames) >=4 or len(diffs) >=4:   # >=4 within this msg
-            raise Hate("[Special] Looks like spam(刷屏).", level= 1)
+            raise Hate("[Special] 疑似刷屏", level= 1)
 
         if m.textual:
             _detect_spam_content(m.msg)
 
     return
+
 
 # --------------------------------
 # Related Detect Function. -------
@@ -170,7 +180,7 @@ def _detect_scam_content(m:GroupMessage, gs, credit, x:Context= x):
 
     # Final Grade settlement.
     if warn >15:
-        raise Hate("[Special] Scam(诈骗).", level= 2 if warn >20 else 1)
+        raise Hate("[Special] 诈骗", level= 2 if warn >20 else 1)
 
     # reply = c.replies.admin['repeat'].format(sid=msgx['sid'], msg=msg, warn=warn, gs=gs, sayer=msgx['sayer'], count=len(gs))
     # buttons = {'buttons':[[{'text':'dlt',"actionType":2,'value':f'> 抹杀 {m.sid}\n{"\n".join(gid for gid,_ in gs)}'}]]}
@@ -188,7 +198,7 @@ def _detect_spam_content(msg):
     for (scorelv, msglenmed, msglenmin) in [(95,0,0),(89,100,0),(84,200,100)]:
         level = sorted([msglenmin, msglenmed, msglen]).index(msglen)
         if score >=scorelv and level >0:
-            raise Hate("[Special] Spam(刷屏).", level= 1)
+            raise Hate("[Special] 刷屏", level= 1)
 
     # Prevent enter
     if "\n" in msg:
@@ -208,17 +218,130 @@ def _find_external_link(msg):
             return True
     return False
 
+
+def _repeatedly(records, m):
+    return len([r for r in records if r['time'] >m.time -15 and r['sid'] ==m.sid]) >=4
+
+
+# --------------------------------
+# Erase and Punish. --------------
+
+def _not_spam(m:GroupMessage, records):
+    if len(records) <1:
+        return True
+
+    # Condition: Same people, time interval < 10s: spam
+    if m.time - records[-1]['time'] <10 and m.sid == records[-1]['sid']:
+        return False
+    else:
+        return True
+
+
+async def _show_msg(m:GroupMessage, res, why, erase= True, x:Context= x):
+    if not res:
+        return
+
+    try:
+        reply, kind = x.random.choice(res)
+        
+        name, uid, why = x.escape((m.same, m.sid, why), (kind=="html"))
+        reply = reply.replace("{name}", name)
+        reply = reply.replace("{uid}",  uid)
+        reply = reply.replace("{why}",  why)
+        if erase:
+            reply = reply + "\n※ 本次从宽处理，未撤回消息，请勿再次违规"
+
+        await m.ep.reply(reply.strip(), kind)
+
+    except:
+        x.logger.error("[defender.py/_show_msg] Unexpected error.", exc_info=True)
+
+
+async def _show_msg_user(m:GroupMessage, res, why, x:Context= x):
+    if not res:
+        return
+    
+    try:
+        send_tasks = []
+        for i, rep in enumerate(res, start=1):
+            reply, kind, reto  = rep
+
+            name, uid, why, say = x.escape((m.same, m.sid, why, m.msg), (kind=="html"))
+            reply = reply.replace("{name}", name)
+            reply = reply.replace("{uid}", uid)
+            reto = m.sid if reto =="{uid}" else reto
+            reply = reply.replace("{why}", why)
+            reply = reply.replace("{say}", say)
+            
+            if kind =="text":
+                send_tasks.append(x.yh.Send.To(reto).Text(reply))
+            elif kind =="markdown":
+                send_tasks.append(x.yh.Send.To(reto).Markdown(reply))
+            elif kind =="html":
+                send_tasks.append(x.yh.Send.To(reto).Html(reply))
+
+            if i%5==0:
+                await asyncio.gather(*send_tasks, return_exceptions=True)
+                send_tasks = []
+                await asyncio.sleep(1)
+
+        if send_tasks:
+            await asyncio.gather(*send_tasks, return_exceptions=True)
+
+    except:
+        x.logger.error("[defender.py/_show_msg_user] Unexpected error.", exc_info=True)
+
+
+async def _delete_bot(m:GroupMessage, x:Context= x):
+    await asyncio.sleep(2)
+
+    try:
+        resp = await x.yh.Api.get_message_list(m.gid, "group", after= 5)
+        msgs = resp['yunhu_raw']['data']['list']
+        safe_bots = x.env.get("safe_bots", ["68081662","30858771"])
+        bot_msgids = [msg.get("msgId") for msg in msgs if msg.get('senderType') =="bot" and (msg.get('senderId') not in safe_bots)]
+        
+        if bot_msgids:
+            recall_tasks = [
+                await x.yh.Api.delete_message(msgid, chat_id= m.gid, chat_type= "group")
+                for msgid in bot_msgids
+            ]
+            await asyncio.gather(*recall_tasks, return_exceptions=True)
+    except:
+        x.logger.error("[defender.py/_delete_bot] Unexpected error.", exc_info=True)
+
+
+def _recorder(m:GroupMessage, records, why, x:Context= x):
+    try:
+        records.append({
+            'time'  : m.time,
+            'msg'   : m.msg,
+            'msgid' : m.msgid,
+            'sid'   : m.sid,
+            'reason': why
+        })
+
+        if len(records) > 20:
+            del records[:-20]
+
+    except:
+        x.logger.error("[defender.py/_recorder] Unexpected error.", exc_info=True)
+
+        
 # --------------------------------
 # Middleware. --------------------
 
 class Hate(Exception):
-    def __init__(self, reason= "", level= 2, detail= None):
+    def __init__(self, reason= "", level= 2, detail= None, mid= None, show_plus= ""):
         self.reason = reason
         self.level = level
         self.detail = detail
+        self.mid = mid
+        self.show_plus = show_plus
         super().__init__(f"Defender: {reason}")
 
 async def _ban(m):
     resp = await x.yh.Api.call("yunhu.ban", group_id= m.gid, user_id= m.sid, duration= 21600)
-
+    if resp['retcode'] == 0:
+        await m.ep.reply("15s + 4disobey -> banned.")
 
