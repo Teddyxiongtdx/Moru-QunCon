@@ -14,7 +14,7 @@ def load_this(thing, alter= None):
 def load_line(text, default= []):
     if not text.strip():
         return default
-    
+
     parts = x.REM['setting_sep'].split(text)
     result = [(part.rstrip('\n'), tool.check_type(part)) for part in parts if part]
     if not result:
@@ -38,8 +38,8 @@ def load_zzwd(text):
 # --------------------------------
 # Setting. -----------------------
 
-def setting(s= {}, x:Context= x):
-    hate = x.pick(s,('23','selectStatus'),[True,False,False])
+def setting(s= None, x:Context= x):
+    s = s or {}
 
     return {
         'version': x.VERSION,
@@ -74,7 +74,7 @@ def setting(s= {}, x:Context= x):
             'spam':     load_this(x.pick(s,('23','selectStatus'),(True,False,False))[1]),
             'seam':     load_this(x.pick(s,('23','selectStatus'),(True,False,False))[2]),
             'wordV':    load_zzwd(x.pick(s,('25','value'),'')),
-            'wordF':    load_this(x.pick(s,('24','value'),'')),
+            'wordF':    load_zzwd(x.pick(s,('24','value'),'')),
         },
         'about': {
             'timestamp': x.time.time(),
@@ -86,10 +86,19 @@ def group_default_setting():
     return setting()
 
 def group_default():
-    return {}
+    return {
+        'version': x.VERSION,
+        'setting': setting(),
+        'records': [],
+        'lead': "",
+    }
 
 def user_default():
-    return {}
+    return {
+        'version': x.VERSION,
+        'G': {},
+        'credit': 0,
+    }
 
 def group_memory_default():
     return {}

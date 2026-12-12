@@ -9,17 +9,17 @@ from functools import lru_cache
 async def pick_links(msg):
     links = []
 
-    if "](" in msg and ")" in msg:
-        match("md_link")
-    if "href" in msg or "data-url" in msg:
-        match("html_link")
-
     async def match(mode):
         matches = x.REM[mode].findall(msg)
         for link in matches:
             if link and link.strip():
                 result = await check_link(link)
                 links.append((link.strip(), result))
+
+    if "](" in msg and ")" in msg:
+        await match("md_link")
+    if "href" in msg or "data-url" in msg:
+        await match("html_link")
 
     return links
 
@@ -35,11 +35,11 @@ async def check_link(link):
         
     else:
         result = await ai.check_link_safe(link)
-        return result.get({
+        return {
             2: "outer",
             1: "unknown",
             0: "warn"
-        }, "unknown")
+        }.get(result, "unknown")
     
     return "default"
         
@@ -72,3 +72,20 @@ def csv_list(text, param= None):
         return list(x.csv.DictReader(x.io.StringIO(load_text)))
     except:
         return []
+
+# --------------------------------
+# Type Checker. ------------------
+
+def check_type(text):
+    """返回最先匹配到的格式：'html' / 'markdown' / 'text'"""
+    if not text or not text.strip():
+        return 'text'
+    candidates = []
+    for name, pat in x.REM['check_type'].items():
+        m = pat.search(text)
+        if m:
+            candidates.append((m.start(), name))  # 按起始位置，谁先出现谁赢
+    if not candidates:
+        return 'text'
+    candidates.sort()
+    return candidates[0][1]

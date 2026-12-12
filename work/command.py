@@ -136,12 +136,12 @@ async def help_reply(m:GroupMessage):
 async def _help(m):
     await m.ep.reply('''<a href="https://www.yhchat.com/c/p/47275" target="help">
         <img src="https://chat-img.jwznb.com/9fcc42a0aec266cd2a563c975f3c7204.png" style="max-width:200px; max-height:200px; width:auto; height:auto;">
-    </a>''')
+    </a>''', "Html")
 
 async def _law(m):
     await m.ep.reply('''<a href="https://www.yhchat.com/c/p/47292" target="help">
         <img src="https://chat-img.jwznb.com/6b075c9ca55a503c6131e4eb7c725a65.png" style="max-width:200px; max-height:200px; width:auto; height:auto;">
-    </a>''')
+    </a>''', "Html")
 
 async def _ping(m):
     if m.ep.is_group_message():

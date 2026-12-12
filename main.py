@@ -64,7 +64,7 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
     ss = x.pick_dm(x.US, m.sid, setting.user_default())
 
     # Check: Sender.
-    if not defender.root(m, "user", gs, ss):
+    if not await defender.root(m, "user", gs, ss):
         return
 
     # Command: Group.
@@ -72,14 +72,14 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
         return 
 
     # Check: Content.
-    if not defender.root(m, "msg", gs, ss):
+    if not await defender.root(m, "msg", gs, ss):
         return
 
-    command.link(m, m.msg, must_show= False)
+    await command.link(m, m.msg, must_show= False)
 
-    if gs['lead'] !=m.sid and m.slv =="owner":
+    if gs['lead'] !=m.sid and m.super =="owner":
         gs['lead'] = m.sid
-    x.put(ss['G'], m.gid, m.slv)
+    x.put(ss['G'], m.gid, m.super)
     ss['credit'] += (ss['credit'] >=0)
 
 

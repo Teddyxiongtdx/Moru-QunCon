@@ -11,7 +11,7 @@ import traceback
 # Root Defender. -----------------
 
 async def root(m, method, gs, ss):
-    gs_defender  = gs['defender']
+    gs_defender  = gs['setting']['defender']
     ss_credit  = ss['credit']
 
     try:
@@ -24,7 +24,7 @@ async def root(m, method, gs, ss):
     except Hate as e:
         info = {
             'reason': e.reason, 
-            'deal': gs['information']['deal'], 
+            'deal': gs['setting']['information']['deal'], 
             'records': gs['records']
         }
         if e.level ==2 or not info['deal']['dlt_warn']:
@@ -245,7 +245,7 @@ async def _show_msg(m:GroupMessage, res, why, erase= True, x:Context= x):
     try:
         reply, kind = x.random.choice(res)
         
-        name, uid, why = x.escape((m.same, m.sid, why), (kind=="html"))
+        name, uid, why = x.escape((m.same, m.sid, why), (kind=="Html"))
         reply = reply.replace("{name}", name)
         reply = reply.replace("{uid}",  uid)
         reply = reply.replace("{why}",  why)
@@ -267,7 +267,7 @@ async def _show_msg_user(m:GroupMessage, res, why, x:Context= x):
         for i, rep in enumerate(res, start=1):
             reply, kind, reto  = rep
 
-            name, uid, why, say = x.escape((m.same, m.sid, why, m.msg), (kind=="html"))
+            name, uid, why, say = x.escape((m.same, m.sid, why, m.msg), (kind=="Html"))
             reply = reply.replace("{name}", name)
             reply = reply.replace("{uid}", uid)
             reto = m.sid if reto =="{uid}" else reto

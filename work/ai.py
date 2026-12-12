@@ -71,19 +71,20 @@ class Ai:
     async def check_link_safe(self, raw:str):
         link = raw.strip().rstrip("/").lower()
 
-        if link in self._link_cache:
-            return self._link_cache[link]
+        if link in self._cache_link:
+            return self._cache_link[link]
         else:
             try:
                 result = await self._check_link_impl(link, "default")
             except:
                 x.logger.error("[ai.py/check_link_safe] AI Error.", exc_info=True)
+                return 2
             
             if result:
-                self._link_cache[link] = result
+                self._cache_link[link] = result
                 return result
             
             else:
-                return True
+                return 2
 
 ai = Ai()

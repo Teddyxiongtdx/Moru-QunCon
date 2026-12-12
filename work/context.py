@@ -30,7 +30,7 @@ def lock(iid):
     return LOCKDATA[iid]
 
 def pick_dm(data, key, default= None):
-    valuedict = data.get(key)
+    valuedict = data.get(key, default)
 
     if valuedict.get('version') == VERSION:
         return valuedict
@@ -76,6 +76,29 @@ REM = {
     'link_match': re.compile(r'(https?:\/\/)?(([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,})(:\d{1,5})?(\/[\w\-./?%&=+#:@~]*)?'),
     'md_link': re.compile(r'(?<!!)\[(?!\.)[^\]]*\]\s*\(([^)]*)\)'),
     'html_link': re.compile(r'(?:href|data-url)\s*=\s*["\']([^"\']*)["\']'),
+    'check_type': {
+        "Html": re.compile(
+            r'''</[^>]+>                      # Closing tag: </div>
+            | <[a-z]\w*(?:\s+[^>]*|[^>.:]*)>  # Other tag
+            ''',
+            re.I | re.X | re.ASCII, # re.I [a-z = a-zA-Z] re.X [edit easier]
+        ),
+        "Markdown": re.compile(
+            r'''^\s*[#]{1,6}\s+\S      # Title
+            | ^\s*[-*+]\s+\S           # List
+            | ^\s*>\s?\S               # Quote
+            | ^\s*```                  # Code
+            | \*[^*\n]+\*              # B I
+            | _[^_\n]+_                # B I
+            | ~~[^~\n]+~~              # Delete
+            | \[[^\]\n]*\]\([^)\n]*\)  # Link [text](url)
+            | `[^`\n]+`                # Inline Code
+            | <(?:[a-z:/]+)?\w*(?:\.|-)[^\s>"]*>
+            ''',
+            re.M | re.X | re.ASCII, # re.M [alter usage of ^$] re.X [edit easier]
+        ),
+        # "Json": re.compile(r'\{[\s\S]*"[\s\S]*\}')
+    }
 }
 
 # --------------------------------
@@ -109,7 +132,7 @@ class Context:
         self.US = {}
         self.Temp = {}
 
-        self.REM = {}
+        self.REM = REM
         self.VERSION = VERSION
         self.MY = MY
         self.MYCI = MYCI

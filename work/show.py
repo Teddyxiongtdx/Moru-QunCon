@@ -16,10 +16,10 @@ async def show_links(m, links, must_show=False):
         return
     
     await m.ep.reply(
-        '<details style="margin:4px 0;">\n<summary style="color:#0099cc;font-weight:500;">发现链接'
+        f'<details style="margin:4px 0;">\n<summary style="color:{meta["color"]};font-weight:500;">发现链接'
         f'<span style="{summary_style.format(c= meta["color"])}">{label}</span></summary>'
         f'<ol style="margin:6px 0 6px 24px;padding:0;">{"".join(_show_item(l, k) for l, k in links)}'
-        '</ol></details>'
+        '</ol></details>', "Html"
     )
 
 def _show_item(link, kind):
@@ -41,5 +41,5 @@ link_kinds = {
     "unknown":     {"priority": 6, "color": "#ddaa77", "label": "外部未知链接", "symbol": "➔"},
     "warn":        {"priority": 7, "color": "#cc2222", "label": "危险链接", "symbol": "❌️"},
 }
-link_style = "display:inline-flex;padding:2px 8px;border-radius:99px;background:{c};color:#fff;text-decoration:none;margin-left:6px;"
+link_style = "color: {c};text-decoration: none;margin-left: 6px;"
 summary_style = "background:{c};color:#fff;border-radius:99px;padding:2px 6px;margin:0 4px;"
