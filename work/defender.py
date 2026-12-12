@@ -1,5 +1,6 @@
 # defender.py
 from .context import x, Context, r, Event, GroupMessage
+from . import tool
 import asyncio
 import zlib
 from collections import deque
@@ -38,7 +39,7 @@ async def root(m, method, gs, ss):
 
 async def _erase(m:GroupMessage,  *, reason, deal, records, erase= True):
     if erase:
-        await x.yh.Api.delete_message(m.msgid, chat_id= m.gid, chat_type= "group")
+        await x.yh.Api.call("yunhu.recall", msg_id= m.msgid, chat_id= m.gid, chat_type= "group")
 
     if _not_spam(m, records):             # make sure that msg would not spam
         await _show_msg(m, deal['re_group'], reason, erase= erase)
@@ -62,16 +63,13 @@ def _detect_user_risk(m:GroupMessage, gs, credit, x:Context= x):
     if m.textual:
         msg = m.mcomsg.replace(r"\/", "/")   # prevent escape
 
-        # has_sdk_ad
-        if gs['Mad'] and "yunhu://ad?id=" in msg:
+        if   gs['Mad'] and tool.have_sdk_ad(msg):
             raise Hate("[AD] 发现变现广告")
-
-        group_ad = ("yunhu://chat-add?id=", "yhfx.jwznb.com/share", "yhchat.com/group/homepage")
-        if gs['Gad'] and any(ad in msg for ad in group_ad):
+        
+        elif gs['Gad'] and tool.have_group_link(msg):
             raise Hate("[AD] 本群不允许群宣传")
-
-        # has_talk_ad
-        if gs['Sad'] and "yunhu://alley-detail" in msg:
+        
+        elif gs['Sad'] and tool.have_alley_link(msg):
             raise Hate("[AD] 本群不允许社区宣传")
 
     # Then S-user can be passed.
@@ -296,20 +294,27 @@ async def _show_msg_user(m:GroupMessage, res, why, x:Context= x):
 
 
 async def _delete_bot(m:GroupMessage, x:Context= x):
+    tasks = []
     await asyncio.sleep(2)
 
     try:
-        resp = await x.yh.Api.get_message_list(m.gid, "group", after= 5)
+        botids = x.env.get("safe_bots", ["68081662","30858771"])
+        resp = await x.yh.Api.call("yunhu.get_messages", chat_id= m.gid, chat_type= "group", after= 5)
         msgs = resp['yunhu_raw']['data']['list']
-        safe_bots = x.env.get("safe_bots", ["68081662","30858771"])
-        bot_msgids = [msg.get("msgId") for msg in msgs if msg.get('senderType') =="bot" and (msg.get('senderId') not in safe_bots)]
-        
-        if bot_msgids:
-            recall_tasks = [
-                await x.yh.Api.delete_message(msgid, chat_id= m.gid, chat_type= "group")
-                for msgid in bot_msgids
-            ]
-            await asyncio.gather(*recall_tasks, return_exceptions=True)
+
+        for msg in msgs:
+            if msg.get('senderType') !="bot":
+                continue
+
+            if msg.get('senderId') not in botids:
+                tasks.append(await x.yh.Api.call(
+                    "yunhu.recall", 
+                    msg_id= msg.get("msgId"), 
+                    chat_id= m.gid, chat_type= "group"
+                ))
+
+        await asyncio.gather(*tasks, return_exceptions=True)
+
     except:
         x.logger.error("[defender.py/_delete_bot] Unexpected error.", exc_info=True)
 

@@ -1,5 +1,66 @@
 # tool.py
 from .context import x, Context, r, Event
+from .ai import ai
+from functools import lru_cache
+
+# --------------------------------
+# Link Tools. --------------------
+
+async def pick_links(msg):
+    links = []
+
+    if "](" in msg and ")" in msg:
+        match("md_link")
+    if "href" in msg or "data-url" in msg:
+        match("html_link")
+
+    async def match(mode):
+        matches = x.REM[mode].findall(msg)
+        for link in matches:
+            if link and link.strip():
+                result = await check_link(link)
+                links.append((link.strip(), result))
+
+    return links
+
+
+async def check_link(link):
+    if is_yunhu_link(link):
+        if have_sdk_ad(link):
+            return "sdk_ad"
+        elif have_group_link(link):
+            return "share_group"
+        elif have_alley_link(link):
+            return "share_alley"
+        
+    else:
+        result = await ai.check_link_safe(link)
+        return result.get({
+            2: "outer",
+            1: "unknown",
+            0: "warn"
+        }, "unknown")
+    
+    return "default"
+        
+
+def is_yunhu_link(link):
+    yunhu_link = ("yunhu://", ".yhchat.com", ".jwznb.com", "erisdev.com", "yyyyt.com", "qianlinjiaxi.qzz.io")
+    return True if any(ad in link for ad in yunhu_link) else False
+
+def have_sdk_ad(msg):
+    return True if "yunhu://ad?id=" in msg else False
+
+def have_group_link(msg):
+    group_ad = ("yunhu://chat-add?id=", "yhfx.jwznb.com/share", "yhchat.com/group/homepage")
+    return True if any(ad in msg for ad in group_ad) else False
+
+def have_alley_link(msg):
+    return True if "yunhu://alley-detail" in msg else False
+
+
+# --------------------------------
+# Param Loader. ------------------
 
 def csv_list(text, param= None):
     if param:

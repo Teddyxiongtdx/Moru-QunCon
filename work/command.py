@@ -1,6 +1,6 @@
 # command.py
 from .context import x, Context, r, Event, GroupMessage
-from . import tool
+from . import tool, show
 import asyncio
 from functools import partial
 
@@ -18,6 +18,8 @@ async def group(m:GroupMessage, gs):
             '/unban': partial(_punish, api_name="yunhu.unban"),
             '/!':     _no_command,
             '/！':    _no_command,
+            '/link':  partial(link, msg= m.parent),
+            '/ad':    partial(link, msg= m.parent),
         }
         fun = commands.get(m.msg.split(maxsplit= 1)[0])
         if fun:
@@ -52,6 +54,25 @@ async def _test(m):
 async def _no_command(m):
     await m.ep.reply("Use Murexide Instead. 第三方云湖过于强大，所以本指令已删除，感谢理解。")
 
+async def link(m, msg, must_show= True):
+    links = await tool.pick_links(msg)
+    if must_show and (not links): 
+        links = await tool.pick_links(await _all_content(m))
+    await show.show_links(m, links, must_show)
+
+async def _all_content(m):
+    resp = await x.yh.Api.call(
+        "yunhu.get_messages", 
+        chat_id= m.gid, chat_type= "group", 
+        message= m.parentid, before= 1
+    )
+    history = resp['yunhu_raw']['data']['list']
+
+    if history:
+        return history[0].get('content', {}).get('text', 'safe')
+    else:
+        return ""
+    
 
 # --------------------------------
 # Punish. ------------------------

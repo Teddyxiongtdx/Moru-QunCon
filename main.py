@@ -1,7 +1,7 @@
 # main.py
 import asyncio
 from work.context import x, Context, r, Event, GroupMessage
-from work import setting, defender, command
+from work import setting, defender, command, tool
 import traceback
 
 # --------------------------------
@@ -32,6 +32,7 @@ async def fundo_execution(ep:Event, x:Context= x):
 
 # --------------------------------
 # 2. Settings. -------------------
+
 @x.notice.on_notice()
 async def fundo_notice_setting(ep:Event, x:Context= x):
     if ep.get('detail_type') !="yunhu_bot_setting":
@@ -57,6 +58,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
 # 3. Group Msg. ------------------
 @x.message.on_group_message()
 async def fundo_normal_group_response(ep:Event, x:Context= x):
+
     m = GroupMessage.load(ep)
     gs = x.pick_dm(x.GS, m.gid, setting.group_default())
     ss = x.pick_dm(x.US, m.sid, setting.user_default())
@@ -65,12 +67,15 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
     if not defender.root(m, "user", gs, ss):
         return
 
+    # Command: Group.
     if await command.group(m, gs):
         return 
 
     # Check: Content.
     if not defender.root(m, "msg", gs, ss):
         return
+
+    command.link(m, m.msg, must_show= False)
 
     if gs['lead'] !=m.sid and m.slv =="owner":
         gs['lead'] = m.sid
