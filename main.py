@@ -1,7 +1,7 @@
 # main.py
 import asyncio
 from work.context import x, Context, r, Event, GroupMessage
-from work import setting
+from work import setting, defender, command
 import traceback
 
 # --------------------------------
@@ -60,6 +60,17 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
     m = GroupMessage.load(ep)
     gs = x.pick_dm(x.GS, m.gid, setting.group_default())
     ss = x.pick_dm(x.US, m.sid, setting.user_default())
+
+    # Check: Sender.
+    if not defender.root(m, "user", gs, ss):
+        return
+
+    if await command.group(m, gs):
+        return 
+
+    # Check: Content.
+    if not defender.root(m, "msg", gs, ss):
+        return
 
     if gs['lead'] !=m.sid and m.slv =="owner":
         gs['lead'] = m.sid

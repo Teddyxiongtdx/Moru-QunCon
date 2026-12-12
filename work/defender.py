@@ -9,19 +9,7 @@ import traceback
 # --------------------------------
 # Root Defender. -----------------
 
-async def _erase(m:GroupMessage,  *, reason, deal, records, erase= True):
-    if erase:
-        await x.yh.Api.delete_message(m.msgid, chat_id= m.gid, chat_type= "group")
-
-    if _not_spam(m, records):             # make sure that msg would not spam
-        await _show_msg(m, deal['re_group'], reason, erase= erase)
-    await _show_msg_user(m, deal['re_user'], reason)
-    # if warn==2 and groupset.get("setting",{}).get("dropbot",True):
-    #     await PunishBot(c, msgx)
-    _recorder(m, records, reason)
-
-
-async def root(m, method, gs, ss, gtemp, relay= True, x:Context= x):
+async def root(m, method, gs, ss):
     gs_defender  = gs['defender']
     ss_credit  = ss['credit']
 
@@ -30,6 +18,7 @@ async def root(m, method, gs, ss, gtemp, relay= True, x:Context= x):
             _detect_user_risk(m, gs_defender, ss_credit)
         else:
             _detect_content_risk(m, gs_defender, ss_credit)
+        return True
 
     except Hate as e:
         info = {
@@ -40,11 +29,25 @@ async def root(m, method, gs, ss, gtemp, relay= True, x:Context= x):
         if e.level ==2 or not info['deal']['dlt_warn']:
             if _repeatedly(info['records'], m):
                 await _ban()
-            return await _erase(m, erase=True, **info)
+            await _erase(m, erase=True, **info)
         else:
-            return await _erase(m, erase=True, **info)
+            await _erase(m, erase=True, **info)
 
-                
+        return False
+
+
+async def _erase(m:GroupMessage,  *, reason, deal, records, erase= True):
+    if erase:
+        await x.yh.Api.delete_message(m.msgid, chat_id= m.gid, chat_type= "group")
+
+    if _not_spam(m, records):             # make sure that msg would not spam
+        await _show_msg(m, deal['re_group'], reason, erase= erase)
+    await _show_msg_user(m, deal['re_user'], reason)
+
+    if erase:
+        await _delete_bot(m)
+        
+    _recorder(m, records, reason)
 
 
 # --------------------------------
