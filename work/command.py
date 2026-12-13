@@ -81,7 +81,7 @@ async def _all_content(m):
 # Punish. ------------------------
 
 async def _punish(m, api_name, timese=False):
-    words = x.re.sub(r"@[^\u200b]*\u200b", "@ ", m.msg).split()
+    words = x.REM['mention'].sub("@ ", m.msg).split()
     ats = list(m.mco.get('at', []))
     amount, extra = None, {}
 
