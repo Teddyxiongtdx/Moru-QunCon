@@ -62,7 +62,7 @@ def have_alley_link(msg):
 # --------------------------------
 # Param Loader. ------------------
 
-def csv_list(text, param= None):
+def csv_list(text:str, param= None):
     if param:
         load_text = f"{param}\n{text}"
     else:
@@ -73,19 +73,28 @@ def csv_list(text, param= None):
     except:
         return []
 
+
+# --------------------------------
+# Param Processer. ------------------
+
+def replaces(text:str, values:dict):
+    for key, value in values.items():
+        return text.replace("{" + key + "}", str(value))
+
 # --------------------------------
 # Type Checker. ------------------
 
-def check_type(text):
-    """返回最先匹配到的格式：'html' / 'markdown' / 'text'"""
+def check_type(text:str):
     if not text or not text.strip():
-        return 'text'
-    candidates = []
-    for name, pat in x.REM['check_type'].items():
-        m = pat.search(text)
+        return "Text"
+    
+    options = []
+    for name, p in x.REM['check_type'].items():
+        m = p.search(text)
         if m:
-            candidates.append((m.start(), name))  # 按起始位置，谁先出现谁赢
-    if not candidates:
-        return 'text'
-    candidates.sort()
-    return candidates[0][1]
+            options.append((m.start(), name))  # record start index
+    if not options:
+        return "Text"
+    
+    options.sort()                   # the earlier start index wins
+    return options[0][1]

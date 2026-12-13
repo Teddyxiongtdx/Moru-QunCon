@@ -11,16 +11,23 @@ def load_this(thing, alter= None):
             return alter[1]
     return thing
 
-def load_line(text, default= []):
+def load_line(text:str, default= None, column:int= 2):
     if not text.strip():
-        return default
+        return default or []
 
-    parts = x.REM['setting_sep'].split(text)
-    result = [(part.rstrip('\n'), tool.check_type(part)) for part in parts if part]
-    if not result:
-        return [(text, tool.check_type(text))]
-    else:
-        return result
+    def one_line(text):
+        if column <=2:
+            return (text, tool.check_type(text))
+        else:
+            pieces = text.split("\n", maxsplit=column -2)
+            while len(pieces) <column -1:
+                pieces.append("")
+            return (*pieces, tool.check_type(text))
+
+    parts  = x.REM['setting_sep'].split(text)
+    result = [one_line(p.rstrip("\n")) for p in parts if p]
+
+    return result if result else [one_line(text)]
 
 def load_zzwd(text):
     zz = []
@@ -56,7 +63,7 @@ def setting(s= None, x:Context= x):
                     ),
                     alter= ([("/无提示", "text")], [])
                 ), 
-                're_user': tool.csv_list(x.pick(s,('51','value'),""), param= "msg,mode,to"),
+                're_user': load_line(x.pick(s,('51','value'),""), default= [], column= 3),
                 'dlt_warn': load_this(x.pick(s,('s1','value'),0) in (-1,0,1)),
                 'dlt_hard': load_this(x.pick(s,('s1','value'),0) in (-1,0,2)),
             },

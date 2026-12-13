@@ -46,10 +46,13 @@ async def _drop(m, gs):
     reply = tool.kill_records_html(gs['records'])
     await m.ep.reply(reply, "Html")
 
-async def _test(m):
+async def _test(m: GroupMessage):
     if m.sid != "7384288":
         return
-    await m.ep.reply("Noting to test.")
+    buttons = [[
+        {'text': "误报反馈", 'actionType': 1, 'url': "www.baidu.com"}
+    ]]
+    await m.ep.reply("Noting to test.", via=[('Buttons', buttons)])
 
 async def _no_command(m):
     await m.ep.reply("Use Murexide Instead. 第三方云湖过于强大，所以本指令已删除，感谢理解。")

@@ -23,7 +23,7 @@ async def root(m, method, gs, ss):
 
     except Hate as e:
         info = {
-            'reason': e.reason, 
+            'e': e, 
             'deal': gs['setting']['information']['deal'], 
             'records': gs['records']
         }
@@ -37,18 +37,18 @@ async def root(m, method, gs, ss):
         return False
 
 
-async def _erase(m:GroupMessage,  *, reason, deal, records, erase= True):
+async def _erase(m:GroupMessage,  *, e, deal, records, erase= True):
     if erase:
         await x.yh.Api.call("yunhu.recall", msg_id= m.msgid, chat_id= m.gid, chat_type= "group")
 
     if _not_spam(m, records):             # make sure that msg would not spam
-        await _show_msg(m, deal['re_group'], reason, erase= erase)
-    await _show_msg_user(m, deal['re_user'], reason)
+        await _show_msg(m, deal['re_group'], e.reason, erase= erase)
+    await _show_msg_user(m, deal['re_user'], e.reason, e.detail)
 
     if erase:
         await _delete_bot(m)
         
-    _recorder(m, records, reason)
+    _recorder(m, records, e.reason)
 
 
 # --------------------------------
@@ -91,12 +91,16 @@ def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
     # First, let's check content.
     if m.textual:
         # word detect
-        if    any(w in m.mcomsg            for w in gs['wordV']['wd']) or \
-              any(x.re.search(p, m.mcomsg) for p in gs['wordV']['zz']):
+        if  any(w in m.mcomsg            for w in gs['wordV']['wd']) or \
+            any(x.re.search(p, m.mcomsg) for p in gs['wordV']['zz']):
             pass
-        elif  any(w in m.mcomsg            for w in gs['wordF']['wd']) or \
-              any(x.re.search(p, m.mcomsg) for p in gs['wordF']['zz']):
-            raise Hate("<Word> 违禁词", level= 1)
+        else:
+            for w in gs['wordF']['wd']:
+                if w in m.mcomsg:
+                    raise Hate("<Word> 违禁词", level= 1, detail={'word': w})
+            for p in gs['wordF']['zz']:
+                if x.re.search(p, m.mcomsg):
+                    raise Hate("<Word> 违禁词", level= 1, detail={'word': p})
             # In reality, showing the banned word directly may let user escape it too easily.
             # And when user asks for help, admin can tell him the word by using setting permission.
     
@@ -245,40 +249,46 @@ async def _show_msg(m:GroupMessage, res, why, erase= True, x:Context= x):
     try:
         reply, kind = x.random.choice(res)
         
-        name, uid, why = x.escape((m.same, m.sid, why), (kind=="Html"))
-        reply = reply.replace("{name}", name)
-        reply = reply.replace("{uid}",  uid)
-        reply = reply.replace("{why}",  why)
-        if erase:
-            reply = reply + "\n※ 本次从宽处理，未撤回消息，请勿再次违规"
+        reply = tool.replaces(reply, {
+            'name': x.escape(m.same, (kind=="Html")),
+            'uid':  x.escape(m.sid,  (kind=="Html")),
+            'why':  x.escape(why,    (kind=="Html")),
+        })
 
-        await m.ep.reply(reply.strip(), kind)
+        if not erase:
+            reply = reply + "\n※ 本次从宽处理，未撤回消息，请勿再次违规"
+        buttons = [[{'text': "误报反馈", 'actionType': 1, 'url': "www.baidu.com"}]]
+
+        await m.ep.reply(reply.strip(), kind, via=[('Buttons', buttons)])
 
     except:
         x.logger.error("[defender.py/_show_msg] Unexpected error.", exc_info=True)
 
 
-async def _show_msg_user(m:GroupMessage, res, why, x:Context= x):
+async def _show_msg_user(m:GroupMessage, res, why, detail, x:Context= x):
     if not res:
         return
+    detail = detail or  {}
     
     try:
         send_tasks = []
         for i, rep in enumerate(res, start=1):
-            reply, kind, reto  = rep
+            reto, reply, kind = rep
 
-            name, uid, why, say = x.escape((m.same, m.sid, why, m.msg), (kind=="Html"))
-            reply = reply.replace("{name}", name)
-            reply = reply.replace("{uid}", uid)
+            why = f"{why}{detail.get('word', '')}"
+            reply = tool.replaces(reply, {
+                'name': x.escape(m.same, (kind=="Html")),
+                'uid':  x.escape(m.sid,  (kind=="Html")),
+                'why':  x.escape(why,    (kind=="Html")),
+                'say':  x.escape(m.msg,  (kind=="Html")),
+            })
             reto = m.sid if reto =="{uid}" else reto
-            reply = reply.replace("{why}", why)
-            reply = reply.replace("{say}", say)
             
-            if kind =="text":
+            if kind =="Text":
                 send_tasks.append(x.yh.Send.To(reto).Text(reply))
-            elif kind =="markdown":
+            elif kind =="Markdown":
                 send_tasks.append(x.yh.Send.To(reto).Markdown(reply))
-            elif kind =="html":
+            elif kind =="Html":
                 send_tasks.append(x.yh.Send.To(reto).Html(reply))
 
             if i%5==0:
@@ -352,4 +362,3 @@ async def _ban(m):
     resp = await x.yh.Api.call("yunhu.ban", group_id= m.gid, user_id= m.sid, duration= 21600)
     if resp['retcode'] == 0:
         await m.ep.reply("15s + 4disobey -> banned.")
-

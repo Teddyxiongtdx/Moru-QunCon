@@ -37,14 +37,14 @@ def pick_dm(data, key, default= None):
     else:
         return default
 
-def tabulate(keys):
-    if isinstance(keys, (str, bytes)) or not hasattr(keys, "__iter__"):
-        return (keys,)
-    else:
-        return keys
+def _need_tabulate(keys):
+    return isinstance(keys, (str, bytes)) or not hasattr(keys, "__iter__")
+
+def _tabulate(keys):
+    return (keys,) if _need_tabulate(keys) else keys
 
 def pick(data, keys, default= None):
-    keys = tabulate(keys)
+    keys = _tabulate(keys)
     current = data
 
     for key in keys:
@@ -56,7 +56,7 @@ def pick(data, keys, default= None):
     return current
 
 def put(data, keys, value):
-    *path, last = tabulate(keys)
+    *path, last = _tabulate(keys)
     root = data
 
     for k in path:
@@ -68,6 +68,10 @@ def put(data, keys, value):
 def escape(values, do_escape=True):
     if not do_escape:
         return values
+    
+    if _need_tabulate(values):
+        return html.escape(str(values))
+    
     return [html.escape(str(v)) for v in values]
 
 REM = {
