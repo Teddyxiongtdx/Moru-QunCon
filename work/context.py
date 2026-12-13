@@ -125,6 +125,7 @@ class Context:
         self.io = io
         self.time = time
         self.html = html
+        self.random = random
 
         self.lock = lock
         self.pick_dm = pick_dm

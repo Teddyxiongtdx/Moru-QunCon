@@ -11,18 +11,18 @@ async def group(m:GroupMessage, gs):
     try:
         if m.super in ["administrator","owner"]:
             commands = {
-                '/hot':   _hot,
                 '/drop':  partial(_drop, gs=gs),
-                '/test':  _test,
                 '/ban':   partial(_punish, api_name="yunhu.ban", timese=True),
                 '/kick':  partial(_punish, api_name="yunhu.kick"),
                 '/unban': partial(_punish, api_name="yunhu.unban"),
-                '/!':     _no_command,
-                '/！':    _no_command,
                 '/link':  partial(link, msg= m.parent),
                 '/ad':    partial(link, msg= m.parent),
+                '/hot':   _hot,
+                '/test':  _test,
+                '/!':     _no_command,
+                '/！':    _no_command,
             }
-            fun = commands.get(m.msg.split("", maxsplit= 1)[0])
+            fun = commands.get(m.msg.split(" ", maxsplit= 1)[0])
             if fun:
                 await fun(m)
                 return True

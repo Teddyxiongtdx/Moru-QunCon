@@ -1,7 +1,7 @@
 # main.py
 import asyncio
 from work.context import x, Context, r, Event, GroupMessage
-from work import setting, defender, command, tool
+from work import setting, defender, command, tool, show
 import traceback
 
 # --------------------------------
@@ -75,12 +75,16 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
     if not await defender.root(m, "msg", gs, ss):
         return
 
+    # Command: Link.
     await command.link(m, m.msg, must_show= False)
 
+    # Final Process.
     if gs['lead'] !=m.sid and m.super =="owner":
         gs['lead'] = m.sid
     x.put(ss['G'], m.gid, m.super)
     ss['credit'] += (ss['credit'] >=0)
+
+    await show.group_boards(m, gs['setting']['information']['boards'])
 
 
 # --------------------------------

@@ -272,8 +272,7 @@ async def _show_msg_user(m:GroupMessage, res, why, detail, x:Context= x):
     
     try:
         send_tasks = []
-        for i, rep in enumerate(res, start=1):
-            reto, reply, kind = rep
+        for i, (reto, reply, kind) in enumerate(res, start=1):
 
             why = f"{why}{detail.get('word', '')}"
             reply = tool.replaces(reply, {
@@ -283,13 +282,8 @@ async def _show_msg_user(m:GroupMessage, res, why, detail, x:Context= x):
                 'say':  x.escape(m.msg,  (kind=="Html")),
             })
             reto = m.sid if reto =="{uid}" else reto
-            
-            if kind =="Text":
-                send_tasks.append(x.yh.Send.To(reto).Text(reply))
-            elif kind =="Markdown":
-                send_tasks.append(x.yh.Send.To(reto).Markdown(reply))
-            elif kind =="Html":
-                send_tasks.append(x.yh.Send.To(reto).Html(reply))
+
+            send_tasks.append(getattr(x.yh.Send.To(reto), kind)(reply))
 
             if i%5==0:
                 await asyncio.gather(*send_tasks, return_exceptions=True)

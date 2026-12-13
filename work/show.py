@@ -43,3 +43,20 @@ link_kinds = {
 }
 link_style = "color: {c};text-decoration: none;margin-left: 6px;"
 summary_style = "background:{c};color:#fff;border-radius:99px;padding:2px 6px;margin:0 4px;"
+
+
+# --------------------------------
+# Param Responser. ---------------
+
+async def group_boards(m, boards):
+    if not boards:
+        return
+    
+    history = x.pick(x.Temp, ('history', m.gid))
+    if not history or any(s[0] =="board" for s in history):
+        return
+    
+    history.append(("board", m.sid, m.gid, m.time, m.msgid))
+    
+    reply, kind = x.random.choice(boards)
+    await x.yh.Send.To("group", m.gid).Board(content= reply, content_type= kind.lower())
