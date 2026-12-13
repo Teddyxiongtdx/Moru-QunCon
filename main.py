@@ -1,6 +1,6 @@
 # main.py
 import asyncio
-from work.context import x, Context, r, Event, GroupMessage
+from work.context import x, Context, r, Event, GroupMessage, UserMessage
 from work import setting, defender, command, tool, show
 import traceback
 
@@ -38,30 +38,28 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
     if ep.get('detail_type') !="yunhu_bot_setting":
         return
 
-    try:
-        gid = ep.get_group_id()
-        s = x.json.loads(ep.get('yunhu_setting', '{}'))
+    gid = ep.get_group_id()
+    s = x.json.loads(ep.get('yunhu_setting', '{}'))
 
-        oldset = x.pick_dm(x.GS, gid)
+    if not any(f"Ver{v}" in s for v in x.VERSIONS):
+        await ep.reply("Version is not right.\nCall Bot Developer for help.")
+        return
 
-        # groupset = setting.setting(ctx, gid, raw, oldset, time.time())
-
-        # sdk.storage.set(f"groupset_{gid}", groupset)
-        # INFOS.pop(gid, None)
-
-    except:
-        x.logger.error(traceback.format_exc())
-        await ep.reply("A wrong occurred, which is unexpected.")
+    async with x.lock(gid):
+        gs = x.pick_dm(x.GS, gid, setting.group_default)
+        gs['setting'] = setting.setting(s)
+        await x.db.aset(f'GS_{gid}', gs)
+        x.GS[gid] = gs
 
 
 # --------------------------------
-# 3. Group Msg. ------------------
+# 3. Msg. ------------------------
+
 @x.message.on_group_message()
 async def fundo_normal_group_response(ep:Event, x:Context= x):
-
     m = GroupMessage.load(ep)
-    gs = x.pick_dm(x.GS, m.gid, setting.group_default())
-    ss = x.pick_dm(x.US, m.sid, setting.user_default())
+    gs = x.pick_dm(x.GS, m.gid, setting.group_default)
+    ss = x.pick_dm(x.US, m.sid, setting.user_default)
 
     # Check: Sender.
     if not await defender.root(m, "user", gs, ss):
@@ -85,6 +83,10 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
     ss['credit'] += (ss['credit'] >=0)
 
     await show.group_boards(m, gs['setting']['information']['boards'])
+
+@x.message.on_private_message()
+async def fundo_private_response(ep:Event):
+    await command.user(UserMessage.load(ep))
 
 
 # --------------------------------

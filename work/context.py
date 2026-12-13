@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 LOCKDATA = {}
 VERSION = "0.0.0"
+VERSIONS = ["0.0.0"]
 MY = "7384288"
 MYCI = "867108240"
 
@@ -29,13 +30,12 @@ def lock(iid):
         LOCKDATA[iid] = asyncio.Lock()
     return LOCKDATA[iid]
 
-def pick_dm(data, key, default= None):
-    valuedict = data.get(key, default)
-
-    if valuedict.get('version') == VERSION:
+def pick_dm(data, key, default=None):
+    valuedict = data.get(key, None)
+    if valuedict is not None and valuedict.get('version') in VERSIONS:
         return valuedict
-    else:
-        return default
+    
+    return default() if callable(default) else default
 
 def _need_tabulate(keys):
     return isinstance(keys, (str, bytes)) or not hasattr(keys, "__iter__")
@@ -140,6 +140,7 @@ class Context:
 
         self.REM = REM
         self.VERSION = VERSION
+        self.VERSIONS = VERSIONS
         self.MY = MY
         self.MYCI = MYCI
 
@@ -194,5 +195,47 @@ class GroupMessage:
             parent=   mco.get('parent', ""),
             parentid= raw['message'].get('commandId', 0),
             textual=  ttype in ('text', 'markdown', 'html', 'post', 'form'),
+            ep=       ep,
+        )
+
+
+@dataclass
+class UserMessage:
+    uid:      str
+    uame:     str
+    uava:     str
+    mco:      str
+    msg:      str
+    msgid:    str
+    type:     str
+    time:     float
+    cmdid:    int
+    parent:   str
+    parentid: str
+    ep:       Event
+
+    @classmethod
+    def load(cls, ep:Event):
+        raw = ep.get_raw()['event']
+
+        ttype = raw['message']['contentType']
+        mco = raw['message'].get('content', {})
+        if ttype=="post":
+            msg = mco.get('postContent', "")
+        else:
+            msg = mco.get('text', "")
+
+        return cls(
+            uid=      ep.get_user_id(),
+            uame=     ep.get_user_nickname() or "无名用户",
+            uava=     raw['sender'].get('senderAvatarUrl', ""),
+            mco=      mco,
+            msg=      msg,
+            msgid=    raw['message']['msgId'],
+            type=     ttype,
+            time=     raw['message']['sendTime']/1000,
+            cmdid=    raw['message'].get('parentId', ""),
+            parent=   mco.get('parent', ""),
+            parentid= raw['message'].get('commandId', 0),
             ep=       ep,
         )

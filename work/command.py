@@ -1,11 +1,11 @@
 # command.py
-from .context import x, Context, r, Event, GroupMessage
+from .context import x, Context, r, Event, GroupMessage, UserMessage
 from . import tool, show
 import asyncio
 from functools import partial
 
 # --------------------------------
-# 1. Group Command. --------------
+# 1. Entrance to the cmds. -------
 
 async def group(m:GroupMessage, gs):
     try:
@@ -29,8 +29,22 @@ async def group(m:GroupMessage, gs):
 
         if await help_reply(m):
             return True
+        
     except:
         x.logger.error("[command.py/group] Unexpected error.", exc_info=True)
+
+
+async def user(m:UserMessage):
+    try:
+        if await help_reply(m):
+            return True
+
+        if m.msg.count("www.yhchat.com/c/p/")==1:
+            await m.ep.reply(f"<yunhu://post-detail?id={m.msg.split('/c/p/')[1]}>", "Markdown")
+            return True
+        
+    except:
+        x.logger.error("[command.py/user] Unexpected error.", exc_info=True)
 
 
 # --------------------------------
@@ -50,7 +64,7 @@ async def _drop(m, gs):
     await m.ep.reply(reply, "Html")
 
 async def _test(m: GroupMessage):
-    if m.sid != "7384288":
+    if m.sid != x.MY:
         return
     buttons = [[
         {'text': "误报反馈", 'actionType': 1, 'url': "www.baidu.com"}
@@ -126,7 +140,7 @@ async def _punish(m, api_name, timese=False):
 # --------------------------------
 # Help and Reply. ----------------
 
-async def help_reply(m:GroupMessage):
+async def help_reply(m:GroupMessage|UserMessage):
     helps = {
         '/qg': _help,
         '/QunCon': _help,

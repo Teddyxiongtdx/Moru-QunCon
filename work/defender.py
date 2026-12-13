@@ -327,7 +327,6 @@ def _recorder(m:GroupMessage, records, why, x:Context= x):
     try:
         records.append({
             'time'  : m.time,
-            'msg'   : m.msg,
             'msgid' : m.msgid,
             'sid'   : m.sid,
             'reason': why
