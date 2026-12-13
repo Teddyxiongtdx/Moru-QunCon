@@ -8,26 +8,29 @@ from functools import partial
 # 1. Group Command. --------------
 
 async def group(m:GroupMessage, gs):
-    if m.super in ["administrator","owner"]:
-        commands = {
-            '/hot':   _hot,
-            '/drop':  partial(_drop, gs=gs),
-            '/test':  _test,
-            '/ban':   partial(_punish, api_name="yunhu.ban", timese=True),
-            '/kick':  partial(_punish, api_name="yunhu.kick"),
-            '/unban': partial(_punish, api_name="yunhu.unban"),
-            '/!':     _no_command,
-            '/！':    _no_command,
-            '/link':  partial(link, msg= m.parent),
-            '/ad':    partial(link, msg= m.parent),
-        }
-        fun = commands.get(m.msg.split(maxsplit= 1)[0])
-        if fun:
-            await fun(m)
-            return True
+    try:
+        if m.super in ["administrator","owner"]:
+            commands = {
+                '/hot':   _hot,
+                '/drop':  partial(_drop, gs=gs),
+                '/test':  _test,
+                '/ban':   partial(_punish, api_name="yunhu.ban", timese=True),
+                '/kick':  partial(_punish, api_name="yunhu.kick"),
+                '/unban': partial(_punish, api_name="yunhu.unban"),
+                '/!':     _no_command,
+                '/！':    _no_command,
+                '/link':  partial(link, msg= m.parent),
+                '/ad':    partial(link, msg= m.parent),
+            }
+            fun = commands.get(m.msg.split("", maxsplit= 1)[0])
+            if fun:
+                await fun(m)
+                return True
 
-    if await help_reply(m):
-        return True
+        if await help_reply(m):
+            return True
+    except:
+        x.logger.error("[command.py/group] Unexpected error.", exc_info=True)
 
 
 # --------------------------------
@@ -111,12 +114,13 @@ async def _punish(m, api_name, timese=False):
         ]
         resps = await asyncio.gather(*tasks)
         for resp in resps:
-            if resp.get('code') ==-1:
-                await m.ep.reply("No permission, pls give me power.")
+            x.logger.warning(resp)
+            if resp.get('retcode') !=0:
+                await m.ep.reply("Failed, maybe beacuse of permission?")
                 return
         await asyncio.sleep(1)
 
-    await m.ep.reply(f"{ats} processed. You can check it.")
+    await m.ep.reply(f"To {ats}")
 
 
 # --------------------------------
