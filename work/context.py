@@ -75,7 +75,7 @@ def escape(values, do_escape=True):
     return [html.escape(str(v)) for v in values]
 
 REM = {
-    'setting_sep': re.compile(r'\n(?:={3,10}|\+{3,10}|%{3,10})\s?\n'),
+    'setting_sep': re.compile(r'\n(?:={3,10}|﹦{3,10}|\+{3,10}|%{3,10})\s?\n'),
     'defender_drive_search': re.compile(r'^(?!.*(?:诈骗|防诈|被骗|反诈)).*?(?:(?<![隐自无窃公])私(?![有自人事心密])|加我|加q|日进|处对象|贷款|低资费|接.*活|滴滴|挣米|赚米|兼职|(?<!\d)(?:\d+\.\d+|\d+)\s*[元米块])'),
     'link_match': re.compile(r'(https?:\/\/)?(([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,})(:\d{1,5})?(\/[\w\-./?%&=+#:@~]*)?'),
     'mention': re.compile(r"@[^\u200b]*\u200b"),

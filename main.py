@@ -38,18 +38,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
     if ep.get('detail_type') !="yunhu_bot_setting":
         return
 
-    gid = ep.get_group_id()
-    s = x.json.loads(ep.get('yunhu_setting', '{}'))
-
-    if not any(f"Ver{v}" in s for v in x.VERSIONS):
-        await ep.reply("Version is not right.\nCall Bot Developer for help.")
-        return
-
-    async with x.lock(gid):
-        gs = x.pick_dm(x.GS, gid, setting.group_default)
-        gs['setting'] = setting.setting(s)
-        await x.db.aset(f'GS_{gid}', gs)
-        x.GS[gid] = gs
+    fundo_notice_setting(ep)
 
 
 # --------------------------------

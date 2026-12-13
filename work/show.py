@@ -48,6 +48,9 @@ summary_style = "background:{c};color:#fff;border-radius:99px;padding:2px 6px;ma
 # --------------------------------
 # Param Responser. ---------------
 
+async def yh_board(board, ttype, chat_id, chat_type= "group"):
+    await x.yh.Send.To(chat_type, chat_id).Board(board, content_type= ttype.lower())
+
 async def group_boards(m, boards):
     if not boards:
         return
@@ -59,4 +62,4 @@ async def group_boards(m, boards):
     history.append(("board", m.sid, m.gid, m.time, m.msgid))
     
     reply, kind = x.random.choice(boards)
-    await x.yh.Send.To("group", m.gid).Board(content= reply, content_type= kind.lower())
+    await yh_board(reply, kind, m.gid)

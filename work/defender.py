@@ -303,7 +303,8 @@ async def _delete_bot(m:GroupMessage, x:Context= x):
 
     try:
         botids = x.env.get("safe_bots", ["68081662","30858771"])
-        resp = await x.yh.Api.call("yunhu.get_messages", chat_id= m.gid, chat_type= "group", after= 5)
+        resp = await x.yh.Api.call("yunhu.get_messages", chat_id= m.gid, chat_type= "group", message_id= m.msgid, after= 5)
+        x.logger.warning(resp)
         msgs = resp['yunhu_raw']['data']['list']
 
         for msg in msgs:
@@ -311,9 +312,8 @@ async def _delete_bot(m:GroupMessage, x:Context= x):
                 continue
 
             if msg.get('senderId') not in botids:
-                tasks.append(await x.yh.Api.call(
-                    "yunhu.recall", 
-                    msg_id= msg.get("msgId"), 
+                tasks.append(x.yh.Api.call(
+                    "yunhu.recall", msg_id= msg.get("msgId"), 
                     chat_id= m.gid, chat_type= "group"
                 ))
 
