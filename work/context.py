@@ -1,9 +1,9 @@
 # context.py
 import asyncio
-from ErisPulse import sdk as r
+from ErisPulse import sdk
 from ErisPulse.Core import client, HttpRequest, StorageManager, Logger, BaseAdapter
 from ErisPulse.Core.Event import message, command, notice, Event
-configs = r.config.getConfig('QunCon', {})
+configs = sdk.config.getConfig('QunCon', {})
 
 import re
 import time
@@ -13,6 +13,7 @@ import secrets
 import html
 import csv
 import io
+import aiofiles
 from datetime import datetime, timedelta
 from dataclasses import dataclass, field
 
@@ -22,11 +23,12 @@ from dataclasses import dataclass, field
 class Env:
     def __init__(self, **kwargs):
         self.env = configs
-        self.VERSION  = "0.0.0"
-        self.VERSIONS = ["0.0.0"]
-        self.MY       = "7384288"
-        self.MYGROUP  = "911529425"
-        self.SAFEBOTS = configs.get("safe_bots", ["68081662","30858771","70471147"])
+        self.VERSION    = "0.0.0"
+        self.VERSIONS   = ["0.0.0"]
+        self.MY         = "7384288"
+        self.MYGROUP    = "911529425"
+        self.SAFEGROUPS = configs.get("bot_admingroup", ["934215405","867108240"])
+        self.SAFEBOTS   = configs.get("safe_bots", ["68081662","30858771","70471147"])
 
 env = Env()
 
@@ -129,12 +131,14 @@ REM = {
 
 class Context:
     def __init__(self, **kwargs):
-        self.r = r
-        self.logger:Logger = r.logger
-        self.db:StorageManager = r.storage
+        self.r = sdk
+        self.sdk = sdk
+        self.logger:Logger = sdk.logger
+        self.db:StorageManager = sdk.storage
         self.message = message
         self.command = command
         self.notice = notice
+        self.router = sdk.router
 
         self.env = env
         self.yh:BaseAdapter = None
@@ -145,6 +149,7 @@ class Context:
         self.html = html
         self.random = random
         self.re = re
+        self.aiofiles = aiofiles
 
         self.lock = lock
         self.pick_dm = pick_dm

@@ -1,6 +1,6 @@
 # main.py
 import asyncio
-from work.context import x, Context, r, Event, GroupMessage, UserMessage
+from work.context import x, Context, r, Event, GroupMessage, UserMessage, HttpRequest
 from work import setting, defender, command, tool, show
 import traceback
 
@@ -76,6 +76,15 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
 @x.message.on_private_message()
 async def fundo_private_response(ep:Event):
     await command.user(UserMessage.load(ep))
+
+# --------------------------------
+# n. Web. ------------------------
+
+@x.router.get("os", "/")
+async def fundo_web(request: HttpRequest):
+    async with x.aiofiles.open("web/os.html", "r", encoding="utf-8") as f:
+        content = await f.read()
+    return content
 
 # --------------------------------
 # Start the program. -------------
