@@ -261,7 +261,7 @@ async def _show_msg(m:GroupMessage, res, why, erase= True, x:Context= x):
 
         await m.ep.reply(reply.strip(), kind, via=[('Buttons', buttons)])
 
-    except:
+    except Exception:
         x.logger.error("[defender.py/_show_msg] Unexpected error.", exc_info=True)
 
 
@@ -293,7 +293,7 @@ async def _show_msg_user(m:GroupMessage, res, why, detail, x:Context= x):
         if send_tasks:
             await asyncio.gather(*send_tasks, return_exceptions=True)
 
-    except:
+    except Exception:
         x.logger.error("[defender.py/_show_msg_user] Unexpected error.", exc_info=True)
 
 
@@ -302,7 +302,6 @@ async def _delete_bot(m:GroupMessage, x:Context= x):
     await asyncio.sleep(2)
 
     try:
-        botids = x.env.get("safe_bots", ["68081662","30858771"])
         resp = await x.yh.Api.call("yunhu.get_messages", chat_id= m.gid, chat_type= "group", message_id= m.msgid, after= 5)
         x.logger.warning(resp)
         msgs = resp['yunhu_raw']['data']['list']
@@ -311,7 +310,7 @@ async def _delete_bot(m:GroupMessage, x:Context= x):
             if msg.get('senderType') !="bot":
                 continue
 
-            if msg.get('senderId') not in botids:
+            if msg.get('senderId') not in x.env.SAFEBOTS:
                 tasks.append(x.yh.Api.call(
                     "yunhu.recall", msg_id= msg.get("msgId"), 
                     chat_id= m.gid, chat_type= "group"
@@ -319,7 +318,7 @@ async def _delete_bot(m:GroupMessage, x:Context= x):
 
         await asyncio.gather(*tasks, return_exceptions=True)
 
-    except:
+    except Exception:
         x.logger.error("[defender.py/_delete_bot] Unexpected error.", exc_info=True)
 
 
@@ -335,7 +334,7 @@ def _recorder(m:GroupMessage, records, why, x:Context= x):
         if len(records) > 20:
             del records[:-20]
 
-    except:
+    except Exception:
         x.logger.error("[defender.py/_recorder] Unexpected error.", exc_info=True)
 
         

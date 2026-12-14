@@ -70,8 +70,19 @@ def csv_list(text:str, param= None):
 
     try:
         return list(x.csv.DictReader(x.io.StringIO(load_text)))
-    except:
+    except Exception:
         return []
+
+def version_checker(data):
+    ver_keys = [k for k in data if k.startswith("Ver")]
+    if len(ver_keys) != 1:
+        return
+
+    version = ver_keys[0][len("Ver"):]
+    if version not in x.env.VERSIONS:
+        return
+
+    return version
 
 
 # --------------------------------

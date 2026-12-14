@@ -27,8 +27,7 @@ async def fundo_execution(ep:Event, x:Context= x):
         x.US[uid[3:]] = value
 
     x.logger.warning("[main.py/Init] init.complete")
-    await x.yh.Send.To(x.MYCI,"group").Text("init.complete")
-
+    await x.yh.Send.To("group", x.env.MYGROUP).Text("init.complete")
 
 # --------------------------------
 # 2. Settings. -------------------
@@ -38,8 +37,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
     if ep.get('detail_type') !="yunhu_bot_setting":
         return
 
-    fundo_notice_setting(ep)
-
+    await fundo_notice_setting(ep)
 
 # --------------------------------
 # 3. Msg. ------------------------
@@ -47,8 +45,8 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
 @x.message.on_group_message()
 async def fundo_normal_group_response(ep:Event, x:Context= x):
     m = GroupMessage.load(ep)
-    gs = x.pick_dm(x.GS, m.gid, setting.group_default)
-    ss = x.pick_dm(x.US, m.sid, setting.user_default)
+    gs = await x.pick_dm(x.GS, m.gid, setting.gs_default)
+    ss = await x.pick_dm(x.US, m.sid, setting.ss_default)
 
     # Check: Sender.
     if not await defender.root(m, "user", gs, ss):
@@ -77,9 +75,9 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
 async def fundo_private_response(ep:Event):
     await command.user(UserMessage.load(ep))
 
-
 # --------------------------------
 # Start the program. -------------
+
 async def main():
     await r.run(keep_running= True)
 

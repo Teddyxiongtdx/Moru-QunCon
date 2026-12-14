@@ -30,7 +30,7 @@ async def group(m:GroupMessage, gs):
         if await help_reply(m):
             return True
         
-    except:
+    except Exception:
         x.logger.error("[command.py/group] Unexpected error.", exc_info=True)
 
 
@@ -43,7 +43,7 @@ async def user(m:UserMessage):
             await m.ep.reply(f"<yunhu://post-detail?id={m.msg.split('/c/p/')[1]}>", "Markdown")
             return True
         
-    except:
+    except Exception:
         x.logger.error("[command.py/user] Unexpected error.", exc_info=True)
 
 
@@ -64,7 +64,7 @@ async def _drop(m, gs):
     await m.ep.reply(reply, "Html")
 
 async def _test(m: GroupMessage):
-    if m.sid != x.MY:
+    if m.sid != x.env.MY:
         return
     buttons = [[
         {'text': "误报反馈", 'actionType': 1, 'url': "www.baidu.com"}
@@ -170,7 +170,7 @@ async def _ping(m):
     await m.ep.reply("/pong")
 
 async def _ver(m):
-    await m.ep.reply(f"Bot version: {x.VERSION}")
+    await m.ep.reply(f"Bot version: {x.env.VERSION}")
 
 
 # async def reply2467(c, msg, yhid, chat="group", ginfo=None, info=None, ep=None) -> int:

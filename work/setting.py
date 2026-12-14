@@ -41,43 +41,55 @@ def load_zzwd(text):
                 wd.append(w)
     return {'zz': zz, 'wd': wd}
 
-
 # --------------------------------
 # Setting. -----------------------
 
 async def fundo_notice_setting(ep:Event, x:Context= x):
     gid = ep.get_group_id()
-    s = x.json.loads(ep.get('yunhu_setting', '{}'))
+    raw = ep.get('yunhu_setting', '{}')
+    data = x.json.loads(raw)
 
-    if not any(f"Ver{v}" in s for v in x.VERSIONS):
-        await ep.reply("Version is not right. \nCall Bot Developer for help.")
+    # First, Version.
+    version = tool.version_checker(data)
+    if version is None:
+        await ep.reply("Version is not supported. \nCall Bot Developer for help.")
         return
 
+    # Second, Setting.
+    detail = _setting(data, version= version[3:])
+
     try:
+        # Third, Data.
         async with x.lock(gid):
-            gs = x.pick_dm(x.GS, gid, setting.group_default)
-            gs['setting'] = setting.setting(s)
+            gs = x.GS.get(gid)
+            if gs is None:
+                gs = gs_default(settings= detail)
+                x.GS[gid] = gs
+            else:
+                gs['setting'] = detail
+                gs['version'] = x.env.VERSION
             await x.db.aset(f'GS_{gid}', gs)
-            x.GS[gid] = gs
 
+        # Fourth, Reply.
         await ep.reply("Settings changed.")
-        x.logger.warning(gs)
+        x.logger.info(gs)
 
-    except:
+    except Exception: 
         await ep.reply("Some error happened. \nCall Bot Developer for help.")
         x.logger.error("[main.py/setting] Unexpected error.", exc_info=True)
         return
 
+    # Fifth, Boards.
     boards = gs['setting']['information']['boards']
     if boards:
         await show.yh_board(boards[0][0], boards[0][1], gid)
 
 
-def setting(s= None, x:Context= x):
+def _setting(s= None, version= "", x:Context= x):
     s = s or {}
 
     return {
-        'version': x.VERSION,
+        'version': version,
         'information': {
             'boards':   load_line(x.pick(s,('11','value'),"")),
             'welcomes': load_line(x.pick(s,('12','value'),"欢迎{uid}进群")),
@@ -115,33 +127,33 @@ def setting(s= None, x:Context= x):
             'wordF':    load_zzwd(x.pick(s,('23.2','value'),"")),
             'aiprompt': load_this(x.pick(s,('23.3','value'),"")),
         },
-        'swich': {},
+        'switch': {},
         'about': {
             'timestamp': x.time.time(),
             'count': 1,
         }
     }
 
-def group_default_setting():
-    return setting()
+def s_default(settings= None):
+    if settings:
+        return settings
+    else:
+        return _setting(version= x.env.VERSION)
 
-def group_default():
+def gs_default(settings= None):
     return {
-        'version': x.VERSION,
-        'setting': setting(),
+        'version': x.env.VERSION,
+        'setting': s_default(settings),
         'records': [],
         'lead': "",
     }
 
-def user_default():
+def ss_default():
     return {
-        'version': x.VERSION,
+        'version': x.env.VERSION,
         'G': {},
         'credit': 0,
     }
-
-def group_memory_default():
-    return {}
 
 # --------------------------------
 # Item processor. ----------------

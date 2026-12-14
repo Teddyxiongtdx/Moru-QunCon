@@ -3,7 +3,7 @@ import asyncio
 from ErisPulse import sdk as r
 from ErisPulse.Core import client, HttpRequest, StorageManager, Logger, BaseAdapter
 from ErisPulse.Core.Event import message, command, notice, Event
-env = r.config.getConfig('QunCon', {})
+configs = r.config.getConfig('QunCon', {})
 
 import re
 import time
@@ -17,31 +17,46 @@ from datetime import datetime, timedelta
 from dataclasses import dataclass, field
 
 # --------------------------------
+# Env. ---------------------------
+
+class Env:
+    def __init__(self, **kwargs):
+        self.env = configs
+        self.VERSION  = "0.0.0"
+        self.VERSIONS = ["0.0.0"]
+        self.MY       = "7384288"
+        self.MYGROUP  = "911529425"
+        self.SAFEBOTS = configs.get("safe_bots", ["68081662","30858771","70471147"])
+
+env = Env()
+
+# --------------------------------
 # Tools. -------------------------
 
 LOCKDATA = {}
-VERSION = "0.0.0"
-VERSIONS = ["0.0.0"]
-MY = "7384288"
-MYCI = "867108240"
 
 def lock(iid):
     if iid not in LOCKDATA:
         LOCKDATA[iid] = asyncio.Lock()
     return LOCKDATA[iid]
 
-def pick_dm(data, key, default=None):
-    valuedict = data.get(key, None)
-    if valuedict is not None and valuedict.get('version') in VERSIONS:
-        return valuedict
+
+async def pick_dm(data, key, default=None):
+    async with lock(key):
+        valuedict = data.get(key, None)
+        
+        if valuedict is not None and valuedict.get('version') in env.VERSIONS:
+            return valuedict
     
     return default() if callable(default) else default
+
 
 def _need_tabulate(keys):
     return isinstance(keys, (str, bytes)) or not hasattr(keys, "__iter__")
 
 def _tabulate(keys):
     return (keys,) if _need_tabulate(keys) else keys
+
 
 def pick(data, keys, default= None):
     keys = _tabulate(keys)
@@ -55,6 +70,7 @@ def pick(data, keys, default= None):
         
     return current
 
+
 def put(data, keys, value):
     *path, last = _tabulate(keys)
     root = data
@@ -65,6 +81,7 @@ def put(data, keys, value):
 
     return root
 
+
 def escape(values, do_escape=True):
     if not do_escape:
         return values
@@ -73,6 +90,7 @@ def escape(values, do_escape=True):
         return html.escape(str(values))
     
     return [html.escape(str(v)) for v in values]
+
 
 REM = {
     'setting_sep': re.compile(r'\n(?:={3,10}|﹦{3,10}|\+{3,10}|%{3,10})\s?\n'),
@@ -139,10 +157,6 @@ class Context:
         self.Temp = {}
 
         self.REM = REM
-        self.VERSION = VERSION
-        self.VERSIONS = VERSIONS
-        self.MY = MY
-        self.MYCI = MYCI
 
 x = Context()
 
@@ -197,7 +211,6 @@ class GroupMessage:
             textual=  ttype in ('text', 'markdown', 'html', 'post', 'form'),
             ep=       ep,
         )
-
 
 @dataclass
 class UserMessage:

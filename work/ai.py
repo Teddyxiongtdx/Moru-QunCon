@@ -76,7 +76,7 @@ class Ai:
         else:
             try:
                 result = await self._check_link_impl(link, "default")
-            except:
+            except Exception:
                 x.logger.error("[ai.py/check_link_safe] AI Error.", exc_info=True)
                 return 2
             
