@@ -44,7 +44,7 @@ def lock(iid):
 async def pick_dm(data, key, default=None):
     async with lock(key):
         valuedict = data.get(key, None)
-        
+
         if valuedict is not None and valuedict.get('version') in env.VERSIONS:
             return valuedict
     
@@ -144,6 +144,7 @@ class Context:
         self.time = time
         self.html = html
         self.random = random
+        self.re = re
 
         self.lock = lock
         self.pick_dm = pick_dm

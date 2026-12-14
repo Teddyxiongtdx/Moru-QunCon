@@ -6,6 +6,20 @@ from functools import lru_cache
 # --------------------------------
 # Link Tools. --------------------
 
+async def check_link(link):
+    if not is_yunhu_link(link):
+        result = await ai.check_link_safe(link)
+        return {2: "outer", 1: "unknown", 0: "warn"}.get(result, "unknown")
+
+    if have_sdk_ad(link):
+        return "sdk_ad"
+    if have_group_link(link):
+        return "share_group"
+    if have_alley_link(link):
+        return "share_alley"
+    
+    return "default"
+
 async def pick_links(msg):
     links = []
 
@@ -23,26 +37,22 @@ async def pick_links(msg):
 
     return links
 
+async def find_links(msg):
+    return [
+        (link.strip(), await check_link(link)) 
+        for link in _find_allink(msg)
+    ]
 
-async def check_link(link):
-    if is_yunhu_link(link):
-        if have_sdk_ad(link):
-            return "sdk_ad"
-        elif have_group_link(link):
-            return "share_group"
-        elif have_alley_link(link):
-            return "share_alley"
-        
-    else:
-        result = await ai.check_link_safe(link)
-        return {
-            2: "outer",
-            1: "unknown",
-            0: "warn"
-        }.get(result, "unknown")
-    
-    return "default"
-        
+def has_external_link(msg):
+    return any(
+        is_yunhu_link(link) 
+        for link in _find_allink(msg)
+    )
+
+
+def _find_allink(msg):
+    for m in x.REM['link_match'].finditer(msg):
+        yield m.group()
 
 def is_yunhu_link(link):
     yunhu_link = ("yunhu://", ".yhchat.com", ".jwznb.com", "erisdev.com", "yyyyt.com", "qianlinjiaxi.qzz.io")
@@ -90,7 +100,8 @@ def version_checker(data):
 
 def replaces(text:str, values:dict):
     for key, value in values.items():
-        return text.replace("{" + key + "}", str(value))
+        text = text.replace("{" + key + "}", str(value))
+    return text
 
 # --------------------------------
 # Type Checker. ------------------

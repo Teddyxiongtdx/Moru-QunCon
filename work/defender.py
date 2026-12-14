@@ -16,10 +16,9 @@ async def root(m, method, gs, ss):
 
     try:
         if method =="user":
-            _detect_user_risk(m, gs_defender, ss_credit)
+            return _detect_user_risk(m, gs_defender, ss_credit)
         else:
-            _detect_content_risk(m, gs_defender, ss_credit)
-        return True
+            return _detect_content_risk(m, gs_defender, ss_credit)
 
     except Hate as e:
         info = {
@@ -56,8 +55,8 @@ async def _erase(m:GroupMessage,  *, e, deal, records, erase= True):
 
 def _detect_user_risk(m:GroupMessage, gs, credit, x:Context= x):
     # Group-V-user should be passed first.
-    if m.gid in gs['userV']:
-        return
+    if m.sid in gs['userV']:
+        return True
 
     # And let's detect the ad content.
     if m.textual:
@@ -74,17 +73,15 @@ def _detect_user_risk(m:GroupMessage, gs, credit, x:Context= x):
 
     # Then S-user can be passed.
     if m.sid in gs['userS']:
-        return
+        return True
     if credit >20 and gs['cloudS']:
-        return
+        return True
 
     # And F-user should be blocked
     if m.sid in gs['userF']:
         raise Hate("[Isolate] 用户被本群隔离")
     if credit <0 and gs['cloudF']:
         raise Hate("<Yunhu-Core> 用户被云湖核心统一隔离")
-
-    return
 
 
 def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
@@ -121,8 +118,6 @@ def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
 
         if m.textual:
             _detect_spam_content(m.msg)
-
-    return
 
 
 # --------------------------------
@@ -173,7 +168,7 @@ def _detect_scam_content(m:GroupMessage, gs, credit, x:Context= x):
     if m.type in "text":
         if x.REM['defender_drive_search'].search(m.mcomsg):
             warn += 17
-        elif _find_external_link(m.mcomsg):
+        elif tool.has_external_link(m.mcomsg):
             warn += 14
 
     # Diversity 3: Image
@@ -215,15 +210,6 @@ def _detect_spam_content(msg):
     return 0
 
 
-def _find_external_link(msg):
-    match = x.REM['link_match'].search(msg)
-    if match:
-        url = match.group()
-        if "jwznb.com" not in url and "yhchat.com" not in url:
-            return True
-    return False
-
-
 def _repeatedly(records, m):
     return len([r for r in records if r['time'] >m.time -15 and r['sid'] ==m.sid]) >=4
 
@@ -248,7 +234,6 @@ async def _show_msg(m:GroupMessage, res, why, erase= True, x:Context= x):
 
     try:
         reply, kind = x.random.choice(res)
-        
         reply = tool.replaces(reply, {
             'name': x.escape(m.same, (kind=="Html")),
             'uid':  x.escape(m.sid,  (kind=="Html")),
@@ -302,11 +287,12 @@ async def _delete_bot(m:GroupMessage, x:Context= x):
     await asyncio.sleep(2)
 
     try:
-        resp = await x.yh.Api.call("yunhu.get_messages", chat_id= m.gid, chat_type= "group", message_id= m.msgid, after= 5)
-        x.logger.warning(resp)
-        msgs = resp['yunhu_raw']['data']['list']
+        raw = await x.yh.Api.call(
+            "yunhu.get_messages", message_id= m.msgid, after= 5, 
+            chat_id= m.gid, chat_type= "group"
+        )
 
-        for msg in msgs:
+        for msg in raw['yunhu_raw']['data']['list']:
             if msg.get('senderType') !="bot":
                 continue
 

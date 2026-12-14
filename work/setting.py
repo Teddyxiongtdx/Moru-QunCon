@@ -56,7 +56,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
         return
 
     # Second, Setting.
-    detail = _setting(data, version= version[3:])
+    detail = _setting(data, version= version)
 
     try:
         # Third, Data.
@@ -71,7 +71,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
             await x.db.aset(f'GS_{gid}', gs)
 
         # Fourth, Reply.
-        await ep.reply("Settings changed.")
+        await ep.reply("settings.changed")
         x.logger.info(gs)
 
     except Exception: 
@@ -83,6 +83,8 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
     boards = gs['setting']['information']['boards']
     if boards:
         await show.yh_board(boards[0][0], boards[0][1], gid)
+    else:
+        await show.yh_board("", "", gid)
 
 
 def _setting(s= None, version= "", x:Context= x):

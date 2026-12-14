@@ -12,13 +12,13 @@ async def group(m:GroupMessage, gs):
         if m.super in ["administrator","owner"]:
             commands = {
                 '/drop':  partial(_drop, gs=gs),
+                '/test':  partial(_test, gs=gs),
                 '/ban':   partial(_punish, api_name="yunhu.ban", timese=True),
                 '/kick':  partial(_punish, api_name="yunhu.kick"),
                 '/unban': partial(_punish, api_name="yunhu.unban"),
                 '/link':  partial(link, msg= m.parent),
                 '/ad':    partial(link, msg= m.parent),
                 '/hot':   _hot,
-                '/test':  _test,
                 '/!':     _no_command,
                 '/！':    _no_command,
             }
@@ -27,6 +27,7 @@ async def group(m:GroupMessage, gs):
                 await fun(m)
                 return True
 
+        # Caution: if command add in the future, make sure that it cannot contain wg partten.
         if await help_reply(m):
             return True
         
@@ -63,13 +64,13 @@ async def _drop(m, gs):
     reply = tool.kill_records_html(gs['records'])
     await m.ep.reply(reply, "Html")
 
-async def _test(m: GroupMessage):
+async def _test(m: GroupMessage, gs):
     if m.sid != x.env.MY:
         return
     buttons = [[
         {'text': "误报反馈", 'actionType': 1, 'url': "www.baidu.com"}
     ]]
-    await m.ep.reply("Noting to test.", via=[('Buttons', buttons)])
+    await m.ep.reply(f"{gs}", via=[('Buttons', buttons)])
 
 async def _no_command(m):
     await m.ep.reply("Use Murexide Instead. 第三方云湖过于强大，所以本指令已删除，感谢理解。")
@@ -149,20 +150,22 @@ async def help_reply(m:GroupMessage|UserMessage):
         '/ping': _ping,
         '/ver': _ver,
     }
-    fun = helps.get(m.msg.split(maxsplit= 1)[0])
+    fun = helps.get(m.msg.rstrip())
     if fun:
         await fun(m)
         return True
 
 async def _help(m):
-    await m.ep.reply('''<a href="https://www.yhchat.com/c/p/47275" target="help">
-        <img src="https://chat-img.jwznb.com/9fcc42a0aec266cd2a563c975f3c7204.png" style="max-width:200px; max-height:200px; width:auto; height:auto;">
-    </a>''', "Html")
+    await m.ep.reply(
+        '<a href="https://www.yhchat.com/c/p/47275"><img src="https://chat-img.jwznb.com/'
+        '9fcc42a0aec266cd2a563c975f3c7204.png" style="max-width:200px;"></a>', "Html"
+    )
 
 async def _law(m):
-    await m.ep.reply('''<a href="https://www.yhchat.com/c/p/47292" target="help">
-        <img src="https://chat-img.jwznb.com/6b075c9ca55a503c6131e4eb7c725a65.png" style="max-width:200px; max-height:200px; width:auto; height:auto;">
-    </a>''', "Html")
+    await m.ep.reply(
+        '<a href="https://www.yhchat.com/c/p/47292"><img src="https://chat-img.jwznb.com/' 
+        '6b075c9ca55a503c6131e4eb7c725a65.png" style="max-width:200px;"></a>', "Html"
+    )
 
 async def _ping(m):
     if m.ep.is_group_message():

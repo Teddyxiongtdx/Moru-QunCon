@@ -37,7 +37,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
     if ep.get('detail_type') !="yunhu_bot_setting":
         return
 
-    await fundo_notice_setting(ep)
+    await setting.fundo_notice_setting(ep)
 
 # --------------------------------
 # 3. Msg. ------------------------
@@ -49,7 +49,8 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
     ss = await x.pick_dm(x.US, m.sid, setting.ss_default)
 
     # Check: Sender.
-    if not await defender.root(m, "user", gs, ss):
+    safe = await defender.root(m, "user", gs, ss)
+    if safe ==False:
         return
 
     # Command: Group.
@@ -57,8 +58,9 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
         return 
 
     # Check: Content.
-    if not await defender.root(m, "msg", gs, ss):
-        return
+    if safe ==None:
+        if not await defender.root(m, "msg", gs, ss):
+            return
 
     # Command: Link.
     await command.link(m, m.msg, must_show= False)
