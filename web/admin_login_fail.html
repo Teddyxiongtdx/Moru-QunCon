@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QunCon · 登录失败</title>
+<style>
+  :root {
+    --white: #FFFFFF;
+    --blue: #6EA8E5;
+    --blue-lite: #73B0FF;
+    --pink: #F28CA0;
+    --coral: #FF94A6;
+    --ink: #000000;
+    --dot-gap: 14px;
+    --dot-r: 1.5px;
+    --pad-x: clamp(22px, 4.4vw, 76px);
+    --pad-y: clamp(18px, 2.6vw, 36px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+  }
+
+  body {
+    background: var(--white);
+    color: var(--ink);
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+      "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: var(--pad-y) var(--pad-x);
+  }
+
+  /* 背景：蓝色点阵 + 粉红晕染 */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 68% 46%,
+        rgba(242, 140, 160, 0.22) 0%,
+        rgba(242, 140, 160, 0.09) 28%,
+        rgba(242, 140, 160, 0.00) 56%);
+  }
+
+  .bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at center,
+        var(--blue) var(--dot-r),
+        transparent calc(var(--dot-r) + 0.1px));
+    background-size: var(--dot-gap) var(--dot-gap);
+  }
+
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at center,
+        var(--pink) var(--dot-r),
+        transparent calc(var(--dot-r) + 0.1px));
+    background-size: var(--dot-gap) var(--dot-gap);
+    -webkit-mask-image:
+      radial-gradient(circle at 68% 46%,
+        #000 0%,
+        rgba(0, 0, 0, 0.95) 15%,
+        rgba(0, 0, 0, 0.50) 33%,
+        rgba(0, 0, 0, 0.00) 58%);
+    mask-image:
+      radial-gradient(circle at 68% 46%,
+        #000 0%,
+        rgba(0, 0, 0, 0.95) 15%,
+        rgba(0, 0, 0, 0.50) 33%,
+        rgba(0, 0, 0, 0.00) 58%);
+  }
+
+  /* 失败卡片 */
+  .fail-card {
+    position: relative;
+    z-index: 1;
+    width: min(480px, 100%);
+    background: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: 28px;
+    padding: clamp(28px, 4vw, 48px);
+    box-shadow: 8px 8px 0 var(--coral), 0 0 0 1px rgba(0, 0, 0, 0.03) inset;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    margin-bottom: clamp(24px, 3vh, 36px);
+  }
+
+  .brand__mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--coral);
+    border: 2px solid var(--blue-lite);
+    transform: rotate(-12deg);
+    flex: none;
+  }
+
+  .brand__name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /* 错误图标 */
+  .icon-wrap {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    background: var(--coral);
+    border: 2px solid var(--ink);
+    display: grid;
+    place-items: center;
+    margin-bottom: clamp(20px, 2.6vh, 28px);
+    transform: rotate(-6deg);
+  }
+
+  .icon-wrap svg {
+    display: block;
+    width: 34px;
+    height: 34px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 26px;
+    height: 2px;
+    background: var(--blue-lite);
+    border-radius: 2px;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(28px, 3.2vw, 40px);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+  }
+
+  .hint {
+    margin: 0 0 clamp(22px, 2.8vh, 32px);
+    font-size: 15px;
+    line-height: 1.78;
+    color: rgba(0, 0, 0, 0.68);
+  }
+
+  .detail {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    border: 2px dashed rgba(0, 0, 0, 0.18);
+    border-radius: 16px;
+    margin-bottom: clamp(22px, 2.8vh, 32px);
+    background: rgba(242, 140, 160, 0.06);
+  }
+
+  .detail__label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(0, 0, 0, 0.52);
+  }
+
+  .detail__value {
+    font-size: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    word-break: break-all;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .btn {
+    flex: 1 1 180px;
+    min-width: 0;
+    height: 52px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .btn--primary {
+    background: var(--ink);
+    color: var(--white);
+    box-shadow: 5px 5px 0 var(--coral);
+  }
+
+  .btn--ghost {
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 5px 5px 0 var(--blue-lite);
+  }
+
+  .btn:hover { transform: translate(-2px, -2px); }
+  .btn--primary:hover { box-shadow: 7px 7px 0 var(--coral); }
+  .btn--ghost:hover   { box-shadow: 7px 7px 0 var(--blue-lite); }
+  .btn:active { transform: translate(0, 0); }
+
+  .tips {
+    margin: clamp(20px, 2.4vh, 28px) 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: rgba(0, 0, 0, 0.58);
+  }
+
+  .tips li {
+    position: relative;
+    padding-left: 18px;
+  }
+
+  .tips li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--blue-lite);
+    transform: rotate(45deg);
+  }
+
+  .corner-shape {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .corner-shape--dot {
+    right: -10px;
+    top: -10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--blue-lite);
+  }
+
+  .corner-shape--ring {
+    left: -16px;
+    bottom: -16px;
+    width: 44px;
+    height: 44px;
+    border: 3px solid var(--blue-lite);
+    border-radius: 50%;
+  }
+
+  @media (max-width: 520px) {
+    .fail-card {
+      padding: 28px 22px;
+      border-radius: 24px;
+    }
+
+    .btn {
+      flex: 1 1 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="bg" aria-hidden="true"></div>
+
+  <main class="fail-card" role="main">
+    <div class="corner-shape corner-shape--dot" aria-hidden="true"></div>
+    <div class="corner-shape corner-shape--ring" aria-hidden="true"></div>
+
+    <a class="brand" href="../">
+      <span class="brand__mark" aria-hidden="true"></span>
+    </a>
+
+    <div class="icon-wrap" aria-hidden="true">
+      <svg viewBox="0 0 34 34" fill="none"
+           stroke="#000000" stroke-width="3"
+           stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="17" cy="17" r="12"/>
+        <path d="M13 13l8 8M21 13l-8 8"/>
+      </svg>
+    </div>
+
+    <p class="eyebrow">Authentication Failed</p>
+    <h1>登录失败</h1>
+    <p class="hint">
+      你提供的 Token 未能通过验证。可能是 Token 输入有误、已过期，
+      或者该 Token 已无权访问管理后台。
+    </p>
+
+    <div class="detail">
+      <span class="detail__label">Token</span>
+      <span class="detail__value" id="tokenPreview">—</span>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn--primary" href="./admin-login">
+        重新输入 Token
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+             stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 8H3M6.5 4 3 8l3.5 4"/>
+        </svg>
+      </a>
+      <a class="btn btn--ghost" href="../">返回首页</a>
+    </div>
+
+    <ul class="tips">
+      <li>单个Token 的有效期为15分钟。</li>
+      <li>确认 Token 大小写与连字符完全一致，注意不要多复制空格。</li>
+    </ul>
+  </main>
+
+  <script>
+    (function () {
+      /* 从 URL 中读取 token，用于回显（脱敏） */
+      var params = new URLSearchParams(window.location.search);
+      var token = params.get('token');
+      var el = document.getElementById('tokenPreview');
+
+      if (!token) {
+        el.textContent = '未提供 Token';
+        return;
+      }
+
+      /* 简单脱敏：保留首尾，中间用圆点遮盖 */
+      var masked;
+      if (token.length <= 6) {
+        masked = token.slice(0, 1) + '••••' + token.slice(-1);
+      } else {
+        masked = token.slice(0, 4) + '••••••' + token.slice(-3);
+      }
+      el.textContent = masked;
+    })();
+  </script>
+</body>
+</html>

@@ -42,12 +42,17 @@ def lock(iid):
         LOCKDATA[iid] = asyncio.Lock()
     return LOCKDATA[iid]
 
+def _check_version(valuedict, check= True):
+    if check:
+        return valuedict.get('version') in env.VERSIONS
+    else:
+        return True
 
-async def pick_dm(data, key, default=None):
+async def pick_dm(data, key, default=None, check= True):
     async with lock(key):
         valuedict = data.get(key, None)
 
-        if valuedict is not None and valuedict.get('version') in env.VERSIONS:
+        if valuedict is not None and _check_version(valuedict, check):
             return valuedict
     
     return default() if callable(default) else default
@@ -150,6 +155,7 @@ class Context:
         self.random = random
         self.re = re
         self.aiofiles = aiofiles
+        self.secrets = secrets
 
         self.lock = lock
         self.pick_dm = pick_dm

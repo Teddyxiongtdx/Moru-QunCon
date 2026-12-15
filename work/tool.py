@@ -94,6 +94,27 @@ def version_checker(data):
 
     return version
 
+def token_generate():
+    if "tokens" not in x.Temp:
+        x.Temp['tokens'] = {}
+
+    token = x.secrets.token_hex(16)
+    x.Temp['tokens'][token] = x.time.time()
+    return token
+
+def token_check(token):
+    if "tokens" not in x.Temp:
+        return False
+
+    if token not in x.Temp['tokens']:
+        return False
+
+    if x.Temp['tokens'][token] < x.time.time() -960:
+        del x.Temp['tokens'][token]
+        return False
+
+    return True
+
 
 # --------------------------------
 # Param Processer. ------------------

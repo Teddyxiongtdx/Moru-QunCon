@@ -1,8 +1,7 @@
 # main.py
 import asyncio
-from work.context import x, Context, r, Event, GroupMessage, UserMessage, HttpRequest
-from work import setting, defender, command, tool, show
-import traceback
+from work.context import x, Context, r, Event, GroupMessage, UserMessage
+from work import setting, defender, command, web, tool, show
 
 # --------------------------------
 # 1. Initialize. -----------------
@@ -46,7 +45,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
 async def fundo_normal_group_response(ep:Event, x:Context= x):
     m = GroupMessage.load(ep)
     gs = await x.pick_dm(x.GS, m.gid, setting.gs_default)
-    ss = await x.pick_dm(x.US, m.sid, setting.ss_default)
+    ss = await x.pick_dm(x.US, m.sid, setting.ss_default, check= False)
 
     # Check: Sender.
     safe = await defender.root(m, "user", gs, ss)
@@ -69,22 +68,13 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
     if gs['lead'] !=m.sid and m.super =="owner":
         gs['lead'] = m.sid
     x.put(ss['G'], m.gid, m.super)
-    ss['credit'] += (ss['credit'] >=0)
+    await setting.user_setting(m.sid, True)
 
     await show.group_boards(m, gs['setting']['information']['boards'])
 
 @x.message.on_private_message()
 async def fundo_private_response(ep:Event):
     await command.user(UserMessage.load(ep))
-
-# --------------------------------
-# n. Web. ------------------------
-
-@x.router.get("os", "/")
-async def fundo_web(request: HttpRequest):
-    async with x.aiofiles.open("web/os.html", "r", encoding="utf-8") as f:
-        content = await f.read()
-    return content
 
 # --------------------------------
 # Start the program. -------------

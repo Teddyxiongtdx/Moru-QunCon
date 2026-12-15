@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QunCon · 安全管理登录</title>
+<style>
+  :root {
+    --white: #FFFFFF;
+    --blue: #6EA8E5;
+    --blue-lite: #73B0FF;
+    --pink: #F28CA0;
+    --coral: #FF94A6;
+    --ink: #000000;
+    --dot-gap: 14px;
+    --dot-r: 1.5px;
+    --pad-x: clamp(22px, 4.4vw, 76px);
+    --pad-y: clamp(18px, 2.6vw, 36px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+  }
+
+  body {
+    background: var(--white);
+    color: var(--ink);
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+      "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: var(--pad-y) var(--pad-x);
+  }
+
+  /* 背景：蓝色点阵 + 粉红晕染 */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 68% 46%,
+        rgba(242, 140, 160, 0.22) 0%,
+        rgba(242, 140, 160, 0.09) 28%,
+        rgba(242, 140, 160, 0.00) 56%);
+  }
+
+  .bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at center,
+        var(--blue) var(--dot-r),
+        transparent calc(var(--dot-r) + 0.1px));
+    background-size: var(--dot-gap) var(--dot-gap);
+  }
+
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at center,
+        var(--pink) var(--dot-r),
+        transparent calc(var(--dot-r) + 0.1px));
+    background-size: var(--dot-gap) var(--dot-gap);
+    -webkit-mask-image:
+      radial-gradient(circle at 68% 46%,
+        #000 0%,
+        rgba(0, 0, 0, 0.95) 15%,
+        rgba(0, 0, 0, 0.50) 33%,
+        rgba(0, 0, 0, 0.00) 58%);
+    mask-image:
+      radial-gradient(circle at 68% 46%,
+        #000 0%,
+        rgba(0, 0, 0, 0.95) 15%,
+        rgba(0, 0, 0, 0.50) 33%,
+        rgba(0, 0, 0, 0.00) 58%);
+  }
+
+  /* 登录卡片 */
+  .login-card {
+    position: relative;
+    z-index: 1;
+    width: min(440px, 100%);
+    background: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: 28px;
+    padding: clamp(28px, 4vw, 48px);
+    box-shadow: 8px 8px 0 var(--coral), 0 0 0 1px rgba(0, 0, 0, 0.03) inset;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    margin-bottom: clamp(24px, 3vh, 36px);
+  }
+
+  .brand__mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--coral);
+    border: 2px solid var(--blue-lite);
+    transform: rotate(-12deg);
+    flex: none;
+  }
+
+  .brand__name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 26px;
+    height: 2px;
+    background: var(--blue-lite);
+    border-radius: 2px;
+  }
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(28px, 3.2vw, 40px);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+  }
+
+  .hint {
+    margin: 0 0 clamp(24px, 3vh, 34px);
+    font-size: 15px;
+    line-height: 1.7;
+    color: rgba(0, 0, 0, 0.68);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  input[type="password"],
+  input[type="text"] {
+    width: 100%;
+    height: 54px;
+    padding: 0 18px;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 16px;
+    font-family: inherit;
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+    outline: none;
+  }
+
+  input::placeholder { color: rgba(0, 0, 0, 0.36); }
+
+  input:focus {
+    border-color: var(--blue-lite);
+    box-shadow: 0 0 0 4px rgba(115, 176, 255, 0.24);
+  }
+
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 6px 0 22px;
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.62);
+  }
+
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle input {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    display: grid;
+    place-content: center;
+    margin: 0;
+    cursor: pointer;
+    transition: background 0.16s ease;
+  }
+
+  .toggle input::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: var(--white);
+    border-radius: 2px;
+    transform: scale(0);
+    transition: transform 0.16s ease;
+  }
+
+  .toggle input:checked {
+    background: var(--ink);
+  }
+
+  .toggle input:checked::before {
+    transform: scale(1);
+  }
+
+  .btn {
+    width: 100%;
+    height: 54px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    background: var(--ink);
+    color: var(--white);
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 5px 5px 0 var(--coral);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  }
+
+  .btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 var(--coral);
+  }
+
+  .btn:active {
+    transform: translate(0, 0);
+    box-shadow: 5px 5px 0 var(--coral);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 5px 5px 0 var(--coral);
+  }
+
+  .error {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border: 2px solid var(--coral);
+    border-radius: 14px;
+    background: rgba(255, 148, 166, 0.12);
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.6;
+  }
+
+  .error.show { display: block; }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: clamp(20px, 2.6vh, 30px);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    color: rgba(0, 0, 0, 0.7);
+    transition: color 0.18s ease;
+  }
+
+  .back:hover { color: var(--ink); }
+
+  .back svg { flex: none; }
+
+  .corner-shape {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .corner-shape--dot {
+    right: -10px;
+    top: -10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--blue-lite);
+  }
+
+  .corner-shape--ring {
+    left: -16px;
+    bottom: -16px;
+    width: 44px;
+    height: 44px;
+    border: 3px solid var(--blue-lite);
+    border-radius: 50%;
+  }
+
+  @media (max-width: 520px) {
+    .login-card {
+      padding: 28px 22px;
+      border-radius: 24px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="bg" aria-hidden="true"></div>
+
+  <main class="login-card" role="main">
+    <div class="corner-shape corner-shape--dot" aria-hidden="true"></div>
+    <div class="corner-shape corner-shape--ring" aria-hidden="true"></div>
+
+    <a class="brand" href="../">
+      <span class="brand__mark" aria-hidden="true"></span>
+    </a>
+
+    <h1>管理后台登录</h1>
+    <p class="hint">请输入管理员 Token 以继续。Token 由开发群指令提供，请妥善保管。</p>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="token">管理员 Token</label>
+        <input id="token" name="token" type="password"
+               placeholder="键入token"
+               autocomplete="off" spellcheck="false" required>
+      </div>
+
+      <div class="toggle-wrap">
+        <label class="toggle">
+          <input type="checkbox" id="showToken">
+          <span>显示 Token</span>
+        </label>
+        <span>需要帮助？请联系开发者</span>
+      </div>
+
+      <button class="btn" type="submit" id="submitBtn">
+        进入管理后台
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+             stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 8h10M9.5 4L13 8l-3.5 4"/>
+        </svg>
+      </button>
+
+      <p class="error" id="errorBox" role="alert"></p>
+    </form>
+
+    <a class="back" href="../">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+           stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M13 8H3M6.5 4 3 8l3.5 4"/>
+      </svg>
+      返回 QunCon 首页
+    </a>
+  </main>
+
+  <script>
+    (function () {
+      var form = document.getElementById('loginForm');
+      var tokenInput = document.getElementById('token');
+      var showToggle = document.getElementById('showToken');
+      var errorBox = document.getElementById('errorBox');
+      var submitBtn = document.getElementById('submitBtn');
+
+      /* 显示 / 隐藏 Token */
+      showToggle.addEventListener('change', function () {
+        tokenInput.type = showToggle.checked ? 'text' : 'password';
+      });
+
+      /* 清除错误 */
+      tokenInput.addEventListener('input', function () {
+        errorBox.classList.remove('show');
+        errorBox.textContent = '';
+      });
+
+      /* 提交 */
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        var token = tokenInput.value.trim();
+
+        if (!token) {
+          errorBox.textContent = '请输入管理员 Token。';
+          errorBox.classList.add('show');
+          tokenInput.focus();
+          return;
+        }
+
+        if (token.length < 6) {
+          errorBox.textContent = 'Token 格式不正确，请检查后重试。';
+          errorBox.classList.add('show');
+          tokenInput.focus();
+          return;
+        }
+
+        /* 进入加载态 */
+        submitBtn.disabled = true;
+        submitBtn.textContent = '正在验证…';
+
+        /* 校验并跳转：os/admin?token=xxx */
+        try {
+          var encoded = encodeURIComponent(token);
+          window.location.href = './admin?token=' + encoded;
+        } catch (err) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '进入管理后台';
+          errorBox.textContent = '跳转失败，请手动重试。';
+          errorBox.classList.add('show');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -150,6 +150,17 @@ def gs_default(settings= None):
         'lead': "",
     }
 
+async def user_setting(uid, credit= False):
+    async with x.lock(uid):
+        ss = x.US.get(uid)
+        if ss is None:
+            ss = ss_default()
+        elif credit:
+            ss['credit'] += (ss['credit'] >=0)
+            
+        if ss['credit'] <=25:
+            await x.db.aset(f'US_{uid}', ss)
+
 def ss_default():
     return {
         'version': x.env.VERSION,

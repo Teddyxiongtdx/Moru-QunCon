@@ -18,6 +18,7 @@ async def group(m:GroupMessage, gs):
                 '/unban': partial(_punish, api_name="yunhu.unban"),
                 '/link':  partial(link, msg= m.parent),
                 '/ad':    partial(link, msg= m.parent),
+                '/token': _token,
                 '/hot':   _hot,
                 '/!':     _no_command,
                 '/！':    _no_command,
@@ -50,6 +51,14 @@ async def user(m:UserMessage):
 
 # --------------------------------
 # Basic Tools. -------------------
+
+async def _token(m):
+    # # When Accident happens, use this. 
+    # if m.sid != x.env.MY:
+    #     return
+    if m.gid not in x.env.SAFEGROUPS:
+        return
+    await m.ep.reply(f"{tool.token_generate()}\n Pls use in 15 min. \n Page: ")
 
 async def _hot(m):
     await m.ep.reply("hot.")
