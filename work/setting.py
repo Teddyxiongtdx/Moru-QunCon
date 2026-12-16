@@ -158,7 +158,7 @@ async def user_setting(uid, credit= False):
         elif credit:
             ss['credit'] += (ss['credit'] >=0)
             
-        if ss['credit'] <=25:
+        if ss['credit'] <=30:
             await x.db.aset(f'US_{uid}', ss)
 
 def ss_default():

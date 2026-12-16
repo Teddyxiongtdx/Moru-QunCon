@@ -25,16 +25,12 @@ def api_wrapper(handler):
             return _err(500, "Internal error. ")
     return wrapper
 
-def get_params(request: HttpRequest, *, need=(), must=()):
-    extra = set(must) - set(need)
-    if extra:
-        raise AssertionError(f"Must fields not in need: {extra}. ")
-
+def get_params(request: HttpRequest, *, params=(), omit=()):
     q = request.query_params
     data = {}
-    for k in need:
+    for k in params:
         v = q.get(k, "")
-        if k in must and not v:
+        if k not in omit and not v:
             raise ValueError(f"Missing {k}. ")
         data[k] = v
     return SimpleNamespace(**data)
@@ -81,20 +77,20 @@ async def fundo_admin(request: HttpRequest):
 @api_wrapper
 async def admin_query_credit(request: HttpRequest):
     _check_admin(request)
-    params = get_params(request, need=("uid",), must=("uid",))
+    params = get_params(request, params=("uid",))
 
     ss = await x.pick_dm(x.US, params.uid, check=False)
     if not ss:
         return _err(404, f"not found {params.uid}")
 
-    return _ok(credit=ss.get('credit', 0))
+    return _ok(credit= ss.get('credit', 0))
 
 
 @x.router.get("os", "/admin/rewrite")
 @api_wrapper
 async def admin_rewrite_credit(request: HttpRequest):
     _check_admin(request)
-    params = get_params(request, need=("uid", "value"), must=("uid", "value"))
+    params = get_params(request, params=("uid", "value"))
 
     try:
         v = int(params.value)
@@ -107,4 +103,23 @@ async def admin_rewrite_credit(request: HttpRequest):
     ss['credit'] = v
     await setting.user_setting(params.uid)
 
-    return _ok(msg="success")
+    return _ok(msg= "success")
+
+
+@x.router.get("os", "/admin/inquiry")
+@api_wrapper
+async def admin_inquiry_credit(request: HttpRequest):
+    _check_admin(request)
+
+    black, normal, white = [], [], []
+
+    for uid, us in x.US.copy().items():
+        credit = us.get('credit', 0)
+        if credit >20:
+            white.append(uid)
+        elif credit <0:
+            black.append(uid)
+        else:
+            normal.append(uid)
+
+    return _ok(data= {'black':  black, 'normal': normal, 'white':  white})
