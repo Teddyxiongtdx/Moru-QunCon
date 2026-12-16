@@ -1,7 +1,6 @@
 # tool.py
-from .context import x, Context, r, Event
+from .context import x, Context, Event
 from .ai import ai
-from functools import lru_cache
 
 # --------------------------------
 # Link Tools. --------------------
@@ -72,17 +71,6 @@ def have_alley_link(msg):
 # --------------------------------
 # Param Loader. ------------------
 
-def csv_list(text:str, param= None):
-    if param:
-        load_text = f"{param}\n{text}"
-    else:
-        load_text = text
-
-    try:
-        return list(x.csv.DictReader(x.io.StringIO(load_text)))
-    except Exception:
-        return []
-
 def version_checker(data):
     ver_keys = [k for k in data if k.startswith("Ver")]
     if len(ver_keys) != 1:
@@ -114,7 +102,6 @@ def token_check(token):
         return False
 
     return True
-
 
 # --------------------------------
 # Param Processer. ------------------

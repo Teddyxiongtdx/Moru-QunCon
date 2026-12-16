@@ -1,5 +1,5 @@
 # command.py
-from .context import x, Context, r, Event, GroupMessage, UserMessage
+from .context import x, Context, Event, GroupMessage, UserMessage
 from . import tool, show
 import asyncio
 from functools import partial

@@ -1,5 +1,5 @@
 # ai.py
-from .context import x, Context, r, Event
+from .context import x, Context, Event
 from openai import AsyncOpenAI
 from typing import Any
 

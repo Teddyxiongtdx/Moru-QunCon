@@ -1,5 +1,5 @@
 # show.py
-from .context import x, Context, r, Event
+from .context import x, Context, Event
 
 # --------------------------------
 # Link Render. -------------------

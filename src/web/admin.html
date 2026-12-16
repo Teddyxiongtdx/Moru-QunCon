@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QunCon · 管理后台</title>
+<style>
+  /* ============================================================
+     Design Tokens
+     ============================================================ */
+  :root {
+    --white:      #FFFFFF;
+    --blue:       #6EA8E5;
+    --blue-lite:  #73B0FF;
+    --pink:       #F28CA0;
+    --coral:      #FF94A6;
+    --ink:        #000000;
+
+    --neg:        #D9536E;   /* 负积分文字 */
+    --pos:        #3D7BD9;   /* 高积分文字 */
+
+    --dot-gap:    14px;
+    --dot-r:      1.5px;
+
+    --pad-x:      clamp(22px, 4.4vw, 76px);
+    --pad-y:      clamp(18px, 2.6vw, 36px);
+
+    --radius:     18px;
+    --shadow:     5px;
+  }
+
+  /* ============================================================
+     Reset
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: var(--white);
+    color: var(--ink);
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+      "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    text-rendering: optimizeLegibility;
+  }
+
+  a { color: inherit; }
+
+  /* ============================================================
+     背景：蓝色点阵 + 中右侧粉红晕染
+     ============================================================ */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 70% 48%,
+        rgba(242, 140, 160, 0.20) 0%,
+        rgba(242, 140, 160, 0.08) 28%,
+        rgba(242, 140, 160, 0.00) 56%);
+  }
+
+  .bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at center,
+        var(--blue) var(--dot-r),
+        transparent calc(var(--dot-r) + 0.1px));
+    background-size: var(--dot-gap) var(--dot-gap);
+    background-position: 0 0;
+  }
+
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at center,
+        var(--pink) var(--dot-r),
+        transparent calc(var(--dot-r) + 0.1px));
+    background-size: var(--dot-gap) var(--dot-gap);
+    background-position: 0 0;
+
+    -webkit-mask-image:
+      radial-gradient(circle at 70% 48%,
+        #000 0%,
+        rgba(0, 0, 0, 0.95) 15%,
+        rgba(0, 0, 0, 0.50) 33%,
+        rgba(0, 0, 0, 0.00) 58%);
+    mask-image:
+      radial-gradient(circle at 70% 48%,
+        #000 0%,
+        rgba(0, 0, 0, 0.95) 15%,
+        rgba(0, 0, 0, 0.50) 33%,
+        rgba(0, 0, 0, 0.00) 58%);
+  }
+
+  /* ============================================================
+     页面骨架
+     ============================================================ */
+  .page {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(20px, 3vh, 34px);
+    padding: var(--pad-y) var(--pad-x) clamp(32px, 6vh, 72px);
+  }
+
+  /* ============================================================
+     顶栏
+     ============================================================ */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .brand__mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--coral);
+    border: 2px solid var(--blue-lite);
+    transform: rotate(-12deg);
+    flex: none;
+  }
+
+  .brand__name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .brand__tag {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    background: var(--white);
+    line-height: 1.2;
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2.2vw, 34px);
+  }
+
+  .nav a {
+    position: relative;
+    padding-bottom: 3px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .nav a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--coral);
+    transition: width 0.24s ease;
+  }
+
+  .nav a:hover::after { width: 100%; }
+
+  /* ============================================================
+     页头标题
+     ============================================================ */
+  .headline {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 26px;
+    height: 2px;
+    background: var(--blue-lite);
+    border-radius: 2px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(30px, 4.2vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+  }
+
+  .mark {
+    position: relative;
+    z-index: 0;
+    display: inline-block;
+  }
+
+  .mark::after {
+    content: "";
+    position: absolute;
+    left: -0.02em;
+    right: -0.02em;
+    bottom: 0.06em;
+    height: 0.22em;
+    border-radius: 0.06em;
+    background: var(--coral);
+    transform: skewX(-10deg);
+    z-index: -1;
+  }
+
+  .lead {
+    margin: 0;
+    max-width: 56ch;
+    font-size: clamp(14px, 1.05vw, 16px);
+    line-height: 1.78;
+    color: rgba(0, 0, 0, 0.68);
+  }
+
+  /* ============================================================
+     卡片网格
+     ============================================================ */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 22px);
+    align-items: start;
+  }
+
+  .card {
+    position: relative;
+    background: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow) var(--shadow) 0 var(--blue-lite);
+    padding: clamp(18px, 2.2vw, 26px);
+    min-width: 0;
+  }
+
+  .card--coral { box-shadow: var(--shadow) var(--shadow) 0 var(--coral); }
+  .card--wide  { grid-column: 1 / -1; }
+
+  .card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .card__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+
+  .card__title::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--coral);
+    transform: rotate(-12deg);
+    flex: none;
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    background: rgba(255, 148, 166, 0.28);
+    white-space: nowrap;
+  }
+
+  /* ============================================================
+     表单控件
+     ============================================================ */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .field:last-child { margin-bottom: 0; }
+
+  .field > label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(0, 0, 0, 0.55);
+  }
+
+  .req, .opt {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: none;
+  }
+
+  .req { background: var(--coral); color: var(--ink); }
+  .opt { background: rgba(110, 168, 229, 0.22); color: rgba(0, 0, 0, 0.62); }
+
+  .input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    transition: box-shadow 0.16s ease, transform 0.16s ease;
+  }
+
+  .input::placeholder { color: rgba(0, 0, 0, 0.32); }
+
+  .input:focus {
+    outline: none;
+    box-shadow: 4px 4px 0 var(--blue-lite);
+    transform: translate(-1px, -1px);
+  }
+
+  textarea.input {
+    resize: vertical;
+    min-height: 78px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .row > .input { flex: 1 1 180px; min-width: 0; }
+
+  .hint {
+    font-size: 12px;
+    line-height: 1.6;
+    color: rgba(0, 0, 0, 0.5);
+  }
+
+  /* ============================================================
+     按钮
+     ============================================================ */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 26px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .btn--sm {
+    height: 44px;
+    padding: 0 20px;
+    font-size: 14px;
+  }
+
+  .btn--primary {
+    background: var(--ink);
+    color: var(--white);
+    box-shadow: var(--shadow) var(--shadow) 0 var(--coral);
+  }
+
+  .btn--ghost {
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: var(--shadow) var(--shadow) 0 var(--blue-lite);
+  }
+
+  .btn:hover:not(:disabled) { transform: translate(-2px, -2px); }
+  .btn--primary:hover:not(:disabled) { box-shadow: 7px 7px 0 var(--coral); }
+  .btn--ghost:hover:not(:disabled)   { box-shadow: 7px 7px 0 var(--blue-lite); }
+  .btn:active:not(:disabled) { transform: translate(0, 0); }
+
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: var(--shadow) var(--shadow) 0 rgba(0, 0, 0, 0.15);
+  }
+
+  /* ============================================================
+     数据展示条
+     ============================================================ */
+  .statbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 2px dashed rgba(0, 0, 0, 0.14);
+    background:
+      linear-gradient(120deg,
+        rgba(110, 168, 229, 0.14),
+        rgba(242, 140, 160, 0.14));
+  }
+
+  .statbar__label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+  }
+
+  .statbar__value {
+    font-size: clamp(22px, 2.8vw, 32px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .statbar__value.is-neg { color: var(--neg); }
+  .statbar__value.is-pos { color: var(--pos); }
+
+  /* ============================================================
+     分层名单
+     ============================================================ */
+  .tiers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .tier {
+    border: 2px solid rgba(0, 0, 0, 0.10);
+    border-radius: 14px;
+    padding: 14px;
+    background: rgba(110, 168, 229, 0.05);
+    min-width: 0;
+  }
+
+  .tier__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .tier__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: none;
+  }
+
+  .tier__hint {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.42);
+    white-space: nowrap;
+  }
+
+  .tier__count {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tier__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 190px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .tier__list::-webkit-scrollbar { width: 6px; }
+  .tier__list::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 999px;
+  }
+
+  .tier__empty {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.38);
+  }
+
+  .chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.2;
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(0, 0, 0, 0.14);
+    background: var(--white);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  }
+
+  .chip:hover {
+    border-color: var(--ink);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--coral);
+  }
+
+  .chip:active { transform: translate(0, 0); box-shadow: none; }
+
+  /* ============================================================
+     页脚
+     ============================================================ */
+  .footnote {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 10px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: rgba(0, 0, 0, 0.5);
+  }
+
+  /* ============================================================
+     Toast
+     ============================================================ */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 50;
+    max-width: min(90vw, 520px);
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--white);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: var(--shadow) var(--shadow) 0 var(--blue-lite);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 18px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .toast[data-type="err"] {
+    background: var(--neg);
+    box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+  }
+
+  /* ============================================================
+     响应式
+     ============================================================ */
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .tiers { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 560px) {
+    .nav { gap: 14px; }
+    .nav a { font-size: 13px; }
+    .brand__name { font-size: 18px; }
+    .btn--sm { height: 42px; padding: 0 16px; font-size: 13px; }
+    .statbar { padding: 12px 14px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 背景：点阵 + 粉红晕染 -->
+  <div class="bg" aria-hidden="true"></div>
+
+  <div class="page">
+
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__name">QunCon</span>
+        <span class="brand__tag">Admin</span>
+      </a>
+
+      <nav class="nav" aria-label="主导航">
+        <a href="../os">返回首页</a>
+        <a href="https://github.com/Teddyxiongtdx/Moru-QunCon" target="_blank" rel="noopener">源码</a>
+      </nav>
+    </header>
+
+    <!-- 页头 -->
+    <section class="headline">
+      <p class="eyebrow">Admin Console</p>
+      <h1>群管<span class="mark">后台</span></h1>
+      <p class="lead">
+        查询与改写用户积分、查看用户分层名单，并按用户与群聊批量撤回历史消息。
+      </p>
+    </section>
+
+    <!-- 主体 -->
+    <div class="grid">
+
+      <!-- 用户分层总览 -->
+      <section class="card card--wide card--coral">
+        <div class="card__head">
+          <h2 class="card__title">用户分层总览</h2>
+          <button class="btn btn--sm btn--ghost" id="refreshBtn" type="button">刷新名单</button>
+        </div>
+
+        <div class="tiers">
+          <div class="tier">
+            <div class="tier__head">
+              <span class="tier__dot" style="background:#F28CA0"></span>
+              <span>黑名单</span>
+              <span class="tier__hint">credit &lt; 0</span>
+              <span class="tier__count" id="count-black">—</span>
+            </div>
+            <div class="tier__list" id="list-black"></div>
+          </div>
+
+          <div class="tier">
+            <div class="tier__head">
+              <span class="tier__dot" style="background:#6EA8E5"></span>
+              <span>普通用户</span>
+              <span class="tier__hint">0 ≤ credit ≤ 20</span>
+              <span class="tier__count" id="count-normal">—</span>
+            </div>
+            <div class="tier__list" id="list-normal"></div>
+          </div>
+
+          <div class="tier">
+            <div class="tier__head">
+              <span class="tier__dot" style="background:#73B0FF"></span>
+              <span>白名单</span>
+              <span class="tier__hint">credit &gt; 20</span>
+              <span class="tier__count" id="count-white">—</span>
+            </div>
+            <div class="tier__list" id="list-white"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 积分查询与改写 -->
+      <section class="card" id="creditCard">
+        <div class="card__head">
+          <h2 class="card__title">积分查询与改写</h2>
+        </div>
+
+        <form id="queryForm" novalidate>
+          <div class="field">
+            <label for="uidInput">用户 UID</label>
+            <div class="row">
+              <input class="input" id="uidInput" name="uid" type="text"
+                     placeholder="输入 UID，或从上方名单点选" autocomplete="off" spellcheck="false">
+              <button class="btn btn--sm btn--primary" id="queryBtn" type="submit">查询</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="statbar">
+          <span class="statbar__label">当前积分</span>
+          <span class="statbar__value" id="creditValue">—</span>
+        </div>
+
+        <div class="field">
+          <label for="creditInput">改写为</label>
+          <div class="row">
+            <input class="input" id="creditInput" type="number" step="1"
+                   placeholder="输入新的积分值" autocomplete="off">
+            <button class="btn btn--sm btn--ghost" id="rewriteBtn" type="button">保存</button>
+          </div>
+          <span class="hint">写入后立即生效并持久化到该用户的设置中。</span>
+        </div>
+      </section>
+
+      <!-- 批量撤回 -->
+      <section class="card card--coral" id="killCard">
+        <div class="card__head">
+          <h2 class="card__title">批量撤回消息</h2>
+          <span class="badge">谨慎操作</span>
+        </div>
+
+        <div class="field">
+          <label for="killUids">目标用户 UID <span class="req">必填</span></label>
+          <textarea class="input" id="killUids" rows="3"
+                    placeholder="多个 UID 用逗号或换行分隔，例如：&#10;7384288, 1234567"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="killGids">群聊 GID <span class="opt">可选</span></label>
+          <textarea class="input" id="killGids" rows="2"
+                    placeholder="留空则使用默认白名单群聊"></textarea>
+        </div>
+
+        <div class="row" style="margin-bottom: 4px;">
+          <button class="btn btn--sm btn--primary" id="killBtn" type="button">开始撤回</button>
+          <span class="hint">每个用户 × 每个群聊 x 扫描最近 300 条。</span>
+        </div>
+
+        <div class="statbar" style="margin-bottom: 0;">
+          <span class="statbar__label">已撤回消息</span>
+          <span class="statbar__value" id="killLen">—</span>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footnote">
+      <span>presented by 末日水</span>
+      <span>QunCon Admin · 仅管理员可见</span>
+    </footer>
+
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------
+     接口基础路径
+     若后台部署在其他前缀下，只需修改此处
+     ------------------------------------------------------------ */
+  var API_BASE = "/os/admin";
+
+  var TOKEN = (function () {
+    return new URLSearchParams(window.location.search).get("token") || "";
+  })();
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+
+  /* ------------------------------------------------------------
+     通用工具
+     ------------------------------------------------------------ */
+  function toast(msg, type) {
+    var el = $("#toast");
+    el.textContent = msg;
+    el.dataset.type = type === "err" ? "err" : "ok";
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove("show"); }, 2800);
+  }
+
+  function setBusy(btn, busy, busyText) {
+    if (!btn) return;
+    if (busy) {
+      if (!btn.dataset.idle) btn.dataset.idle = btn.textContent;
+      btn.textContent = busyText || "处理中…";
+      btn.disabled = true;
+    } else {
+      btn.textContent = btn.dataset.idle || btn.textContent;
+      btn.disabled = false;
+    }
+  }
+
+  function parseIds(str) {
+    return (str || "")
+      .split(/[\s,，;；]+/)
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
+  }
+
+  function withToken(url) {
+    if (!TOKEN) return url;
+    return url + (url.indexOf("?") === -1 ? "?" : "&") + "token=" + encodeURIComponent(TOKEN);
+  }
+
+  /* ------------------------------------------------------------
+     请求封装：统一解析 { code, msg, ... }
+     ------------------------------------------------------------ */
+  function api(path, options) {
+    options = options || {};
+    var method = (options.method || "GET").toUpperCase();
+    var url = API_BASE + path;
+
+    url = withToken(url);
+
+    return fetch(url, options).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { /* ignore */ }
+
+        if (!res.ok || !data || data.code !== 200) {
+          var msg = (data && data.msg) || ("请求失败（HTTP " + res.status + "）");
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+
+  /* ------------------------------------------------------------
+     元素引用
+     ------------------------------------------------------------ */
+  var uidInput   = $("#uidInput");
+  var creditInput = $("#creditInput");
+  var creditValue = $("#creditValue");
+  var queryBtn   = $("#queryBtn");
+  var rewriteBtn = $("#rewriteBtn");
+  var refreshBtn = $("#refreshBtn");
+  var killBtn    = $("#killBtn");
+  var killLen    = $("#killLen");
+
+  /* ------------------------------------------------------------
+     积分展示
+     ------------------------------------------------------------ */
+  function paintCredit(v) {
+    creditValue.textContent = (v === null || v === undefined) ? "—" : String(v);
+    var n = Number(v);
+    creditValue.classList.toggle("is-neg", !isNaN(n) && n < 0);
+    creditValue.classList.toggle("is-pos", !isNaN(n) && n > 20);
+  }
+
+  /* ------------------------------------------------------------
+     查询积分  GET /admin/query?uid=
+     ------------------------------------------------------------ */
+  function doQuery() {
+    var uid = uidInput.value.trim();
+    if (!uid) {
+      toast("请先填写用户 UID", "err");
+      uidInput.focus();
+      return;
+    }
+
+    setBusy(queryBtn, true, "查询中…");
+
+    api("/query?uid=" + encodeURIComponent(uid))
+      .then(function (d) {
+        var credit = Number(d.credit != null ? d.credit : 0);
+        paintCredit(credit);
+        creditInput.value = credit;
+        creditInput.placeholder = String(credit);
+        toast("查询成功：" + uid + " 当前积分 " + credit);
+      })
+      .catch(function (err) {
+        paintCredit(null);
+        toast(err.message, "err");
+      })
+      .then(function () { setBusy(queryBtn, false); });
+  }
+
+  /* ------------------------------------------------------------
+     改写积分  GET /admin/rewrite?uid=&value=
+     ------------------------------------------------------------ */
+  function doRewrite() {
+    var uid = uidInput.value.trim();
+    var raw = creditInput.value.trim();
+
+    if (!uid) {
+      toast("请先填写用户 UID", "err");
+      uidInput.focus();
+      return;
+    }
+    if (raw === "" || !/^-?\d+$/.test(raw)) {
+      toast("请输入整数形式的积分值", "err");
+      creditInput.focus();
+      return;
+    }
+
+    setBusy(rewriteBtn, true, "保存中…");
+
+    api("/rewrite?uid=" + encodeURIComponent(uid) + "&value=" + encodeURIComponent(raw))
+      .then(function () {
+        paintCredit(Number(raw));
+        toast("已将 " + uid + " 的积分改写为 " + raw);
+        loadInquiry();
+      })
+      .catch(function (err) {
+        toast(err.message, "err");
+      })
+      .then(function () { setBusy(rewriteBtn, false); });
+  }
+
+  /* ------------------------------------------------------------
+     分层名单  GET /admin/inquiry
+     ------------------------------------------------------------ */
+  function renderTier(key, uids) {
+    var listEl = document.getElementById("list-" + key);
+    var countEl = document.getElementById("count-" + key);
+    if (!listEl || !countEl) return;
+
+    uids = Array.isArray(uids) ? uids.slice() : [];
+    countEl.textContent = String(uids.length);
+
+    listEl.innerHTML = "";
+
+    if (!uids.length) {
+      var empty = document.createElement("span");
+      empty.className = "tier__empty";
+      empty.textContent = "暂无用户";
+      listEl.appendChild(empty);
+      return;
+    }
+
+    uids.sort().forEach(function (uid) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.textContent = uid;
+      chip.title = "点击填入并查询该用户";
+      chip.addEventListener("click", function () { pickUid(uid); });
+      listEl.appendChild(chip);
+    });
+  }
+
+  function pickUid(uid) {
+    uidInput.value = uid;
+    uidInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    try { uidInput.focus({ preventScroll: true }); } catch (e) { uidInput.focus(); }
+    doQuery();
+  }
+
+  function loadInquiry() {
+    setBusy(refreshBtn, true, "加载中…");
+
+    api("/inquiry")
+      .then(function (d) {
+        var data = d.data || {};
+        renderTier("black", data.black);
+        renderTier("normal", data.normal);
+        renderTier("white", data.white);
+      })
+      .catch(function (err) {
+        toast(err.message, "err");
+      })
+      .then(function () { setBusy(refreshBtn, false); });
+  }
+
+  /* ------------------------------------------------------------
+     批量撤回  POST /admin/kill
+     ------------------------------------------------------------ */
+
+  function doKill() {
+    var uids = parseIds($("#killUids").value);
+    var gids = parseIds($("#killGids").value);
+
+    if (!uids.length) {
+      toast("请填写目标用户 UID", "err");
+      $("#killUids").focus();
+      return;
+    }
+
+    var scope = gids.length
+      ? "群聊 " + gids.length + " 个"
+      : "默认群聊（白名单群）";
+
+    var ok = window.confirm(
+      "确认撤回？\n" +
+      "用户：" + uids.length + " 个\n" +
+      "范围：" + scope + "\n" +
+      "该操作不可撤销。"
+    );
+    if (!ok) return;
+
+    var body = { uids: uids, token: TOKEN };
+    if (gids.length) body.gids = gids;
+
+    setBusy(killBtn, true, "撤回中…");
+
+    api("/kill", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    })
+      .then(function (d) {
+        var len = Number(d.len != null ? d.len : 0);
+        killLen.textContent = String(len);
+        toast("撤回完成，共处理 " + len + " 条消息");
+      })
+      .catch(function (err) {
+        toast(err.message, "err");
+      })
+      .then(function () { setBusy(killBtn, false); });
+  }
+
+  /* ------------------------------------------------------------
+     事件绑定
+     ------------------------------------------------------------ */
+  $("#queryForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    doQuery();
+  });
+
+  rewriteBtn.addEventListener("click", doRewrite);
+
+  creditInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      doRewrite();
+    }
+  });
+
+  uidInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      doQuery();
+    }
+  });
+
+  refreshBtn.addEventListener("click", loadInquiry);
+  killBtn.addEventListener("click", doKill);
+
+  /* 初始化 */
+  paintCredit(null);
+  loadInquiry();
+
+})();
+</script>
+</body>
+</html>

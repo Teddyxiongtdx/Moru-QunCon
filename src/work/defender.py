@@ -1,6 +1,6 @@
 # defender.py
-from .context import x, Context, r, Event, GroupMessage
-from . import tool
+from .context import x, Context, Event, GroupMessage
+from . import tool, turn
 import asyncio
 import zlib
 from collections import deque
@@ -287,20 +287,20 @@ async def _delete_bot(m:GroupMessage, x:Context= x):
     await asyncio.sleep(2)
 
     try:
-        raw = await x.yh.Api.call(
-            "yunhu.get_messages", message_id= m.msgid, after= 5, 
-            chat_id= m.gid, chat_type= "group"
+        msgids = await turn.semsg(
+            m.gid, msgid= m.msgid, after= 5, 
+            style= "id", 
+            filt= lambda msg, g: (
+                msg.get("senderType") == "bot"
+                and msg.get("senderId") not in x.env.SAFEBOTS
+            )
         )
 
-        for msg in raw['yunhu_raw']['data']['list']:
-            if msg.get('senderType') !="bot":
-                continue
-
-            if msg.get('senderId') not in x.env.SAFEBOTS:
-                tasks.append(x.yh.Api.call(
-                    "yunhu.recall", msg_id= msg.get("msgId"), 
-                    chat_id= m.gid, chat_type= "group"
-                ))
+        for msgid, group in msgids:
+            tasks.append(x.yh.Api.call(
+                "yunhu.recall", msg_id= msgid, 
+                chat_id= group, chat_type= "group"
+            ))
 
         await asyncio.gather(*tasks, return_exceptions=True)
 

@@ -2,7 +2,7 @@
 
 New version of "群规"! This is the best version that I have ever made!  
 If you got a copy of the code... You will be impressed by my achievements!  
-Still writing, and one day, it will come to the reality.  
+Still writing, and one day, it will come to reality.  
 群规全新版本，我写过最美的代码，没有之一。  
 如果你点进来，你将被其折服。  
 项目依然在写，但有一天，它将问世云湖。  
@@ -13,25 +13,22 @@ You can help me with the code if you want. Just make pull request.
 This project is free. 本项目是自由的。
 
 ## OutLine
-context.py <- ai.py <- tool.py, show.py <- command.py, defender.py <- main.py
+Application -> Execution -> Tools -> Core
 
-```mermaid
-flowchart TD
-    main[main.py] --> command[command.py]
-    main --> defender[defender.py]
-    command --> tool[tool.py]
-    command --> show[show.py]
-    defender --> tool
-    defender --> show
-    tool --> ai[ai.py]
-    show --> ai
-    ai --> context[context.py]
-```
+|    | **Layer Name** | **CN**| **file** |
+| L0 | Application    | 应用层 | **main.py**, web.py |
+| L1 | Execution      | 执行层 | command.py, defender.py, setting.py |
+| L2 | Tools          | 工具层 | tool.py, show.py |
+| L3 | Core           | 内核层 | ai.py, context.py |
 
-- context.py : data and tools about basic data. 数据及其基础函数
-- ai.py : the soul of this project. 本项目的灵魂
+- **main.py**: entrance to the chaos. 超市入口 (This is a meme about Phigros. 某判定线音游梗)
+- web.py: web service. 网页服务
+- defender.py: protect the group. 维护安全
+- command.py: handle commands. 处理指令
+- setting.py: bot setting. 机器人设置
 - tool.py: tools. 工具
 - show.py: renders which made the reply looks better. 渲染，让回复更好看
-- command.py: handle commands. 处理指令
-- defender.py: protect the group. 维护安全
-- main.py: entrance to the chaos. 超市入口 (This is a meme about Phigros. 某判定线音游梗)
+- ai.py: the soul of this project. 本项目的灵魂
+- **context.py**: data and tools about basic data. 数据及其基础函数
+
+

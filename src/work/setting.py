@@ -1,5 +1,5 @@
 # setting.py
-from .context import x, Context, r, Event
+from .context import x, Context, Event
 from . import tool, show
 
 # --------------------------------
@@ -155,7 +155,7 @@ async def user_setting(uid, credit= False):
         ss = x.US.get(uid)
         if ss is None:
             ss = ss_default()
-        elif credit:
+        if credit:
             ss['credit'] += (ss['credit'] >=0)
             
         if ss['credit'] <=30:

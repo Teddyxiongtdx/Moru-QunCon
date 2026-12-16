@@ -14,20 +14,26 @@ import html
 import csv
 import io
 import aiofiles
+from pathlib import Path
 from datetime import datetime, timedelta
 from dataclasses import dataclass, field
 
 # --------------------------------
 # Env. ---------------------------
 
+DIR = Path(__file__).resolve().parent.parent
+
 class Env:
     def __init__(self, **kwargs):
         self.env = configs
+        self.DIR = DIR               # src/
+        self.WEB_DIR = DIR / "web"   # src/web/
         self.VERSION    = "0.0.0"
         self.VERSIONS   = ["0.0.0"]
         self.MY         = "7384288"
         self.MYGROUP    = "911529425"
         self.SAFEGROUPS = configs.get("bot_admingroup", ["934215405","867108240"])
+        self.WHITGROUPS = configs.get("white_groups", ["911529425"])
         self.SAFEBOTS   = configs.get("safe_bots", ["68081662","30858771","70471147"])
 
 env = Env()

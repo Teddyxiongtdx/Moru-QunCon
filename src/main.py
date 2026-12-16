@@ -1,12 +1,12 @@
 # main.py
 import asyncio
-from work.context import x, Context, r, Event, GroupMessage, UserMessage
+from work.context import x, Context, message, command, notice, Event, GroupMessage, UserMessage
 from work import setting, defender, command, web, tool, show
 
 # --------------------------------
 # 1. Initialize. -----------------
 
-@r.lifecycle.on("core.init.complete")
+@x.sdk.lifecycle.on("core.init.complete")
 async def fundo_execution(ep:Event, x:Context= x):
     x.yh = x.r.adapter.get('yunhu')
 
@@ -31,7 +31,7 @@ async def fundo_execution(ep:Event, x:Context= x):
 # --------------------------------
 # 2. Settings. -------------------
 
-@x.notice.on_notice()
+@notice.on_notice()
 async def fundo_notice_setting(ep:Event, x:Context= x):
     if ep.get('detail_type') !="yunhu_bot_setting":
         return
@@ -41,7 +41,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
 # --------------------------------
 # 3. Msg. ------------------------
 
-@x.message.on_group_message()
+@message.on_group_message()
 async def fundo_normal_group_response(ep:Event, x:Context= x):
     m = GroupMessage.load(ep)
     gs = await x.pick_dm(x.GS, m.gid, setting.gs_default)
@@ -58,7 +58,8 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
 
     # Check: Content.
     if safe ==None:
-        if not await defender.root(m, "msg", gs, ss):
+        safe = await defender.root(m, "msg", gs, ss)
+        if safe ==False:
             return
 
     # Command: Link.
@@ -72,7 +73,7 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
 
     await show.group_boards(m, gs['setting']['information']['boards'])
 
-@x.message.on_private_message()
+@message.on_private_message()
 async def fundo_private_response(ep:Event):
     await command.user(UserMessage.load(ep))
 
@@ -80,7 +81,7 @@ async def fundo_private_response(ep:Event):
 # Start the program. -------------
 
 async def main():
-    await r.run(keep_running= True)
+    await x.sdk.run(keep_running= True)
 
 if __name__ =="__main__":
     asyncio.run(main())
