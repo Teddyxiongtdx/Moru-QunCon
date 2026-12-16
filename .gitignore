@@ -1,8 +1,8 @@
-config/config.db
-config/*.toml
+**/config/config.db
+**/config/*.toml
 
 logs/
-__pycache__
+__pycache__/
 *.pyc
 *.db
 *.pkl
@@ -10,3 +10,4 @@ __pycache__
 
 .git/
 .venv/
+.erispulse/

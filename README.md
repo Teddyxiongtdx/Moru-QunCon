@@ -15,6 +15,19 @@ This project is free. 本项目是自由的。
 ## OutLine
 context.py <- ai.py <- tool.py, show.py <- command.py, defender.py <- main.py
 
+```mermaid
+flowchart TD
+    main[main.py] --> command[command.py]
+    main --> defender[defender.py]
+    command --> tool[tool.py]
+    command --> show[show.py]
+    defender --> tool
+    defender --> show
+    tool --> ai[ai.py]
+    show --> ai
+    ai --> context[context.py]
+```
+
 - context.py : data and tools about basic data. 数据及其基础函数
 - ai.py : the soul of this project. 本项目的灵魂
 - tool.py: tools. 工具
