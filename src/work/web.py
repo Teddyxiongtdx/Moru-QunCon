@@ -18,13 +18,18 @@ def api_wrapper(handler):
     async def wrapper(request: HttpRequest):
         try:
             return await handler(request)
+        
         except ValueError as e:
+            x.logger.warning(f"[web.py/{handler.__name__}] Value error. ", exc_info=True)
             return _err(400, str(e))
+        
         except PermissionError as e:
             return _err(403, str(e))
+        
         except Exception:
             x.logger.error(f"[web.py/{handler.__name__}] Unexpected error. ", exc_info=True)
             return _err(500, "Internal error. ")
+        
     return wrapper
 
 def get_params(request: HttpRequest, *, params=(), omit=()):
@@ -82,11 +87,11 @@ async def admin_query_credit(request: HttpRequest):
     _check_admin(request)
     params = get_params(request, params=("uid",))
 
-    x.logger.info(f"{params.uid}")
-    x.logger.info(f"{x.US}")
-    ss = await x.pick_dm(x.US, params.uid, check=False)
-    if not ss:
+    info = await x.yh.Api.get_user_info(params.uid)
+    if info.get('retcode', -1) !=0:
         return _err(404, f"not found {params.uid}")
+
+    ss = await setting.get_us(params.uid)
 
     return _ok(credit= ss.get('credit', 0))
 
@@ -103,11 +108,13 @@ async def admin_rewrite_credit(request: HttpRequest):
     except ValueError:
         raise ValueError("Invalid value.")
 
-    ss = await x.pick_dm(x.US, params.uid, setting.ss_default, check=False)
-    if not ss:
-        return _err(404, f"Not found {params.uid}.")
-    ss['credit'] = v
-    await setting.user_setting(params.uid)
+    info = await x.yh.Api.get_user_info(params.uid)
+    if info.get('retcode', -1) !=0:
+        return _err(404, f"not found {params.uid}")
+
+    us = await setting.get_us(params.uid)
+    us['credit'] = v
+    await setting.us_write(us, params.uid)
 
     return _ok()
 
@@ -120,14 +127,18 @@ async def admin_inquiry_credit(request: HttpRequest):
 
     black, normal, white = [], [], []
 
-    for uid, us in x.US.copy().items():
+    keys = await x.db.aget_all_keys()
+    us_keys = [key for key in keys if key.startswith('US_')]
+    us_data = await x.db.aget_multi(us_keys)
+
+    for uid, us in us_data.items():
         credit = us.get('credit', 0)
         if credit >20:
-            white.append(uid)
+            white.append(uid[3:])
         elif credit <0:
-            black.append(uid)
+            black.append(uid[3:])
         else:
-            normal.append(uid)
+            normal.append(uid[3:])
 
     return _ok(data= {'black':  black, 'normal': normal, 'white':  white})
 

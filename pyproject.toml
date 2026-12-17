@@ -1,5 +1,5 @@
 [project]
-name = "A_QunCon"
+name = "Moru_QunCon"
 version = "0.1.0"
 description = "ErisPulse project"
 requires-python = ">=3.10"
@@ -7,5 +7,6 @@ dependencies = [
     "erispulse>=2.11.2",
     "erispulse-yunhuadapter>=4.6.0",
     "openai>=3.68.0",
-    "aiofiles>=25.1.0"
+    "aiofiles>=25.1.0",
+    "cachetools>=8.0.5"
 ]

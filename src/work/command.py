@@ -76,10 +76,11 @@ async def _drop(m, gs):
 async def _test(m: GroupMessage, gs):
     if m.sid != x.env.MY:
         return
-    buttons = [[
-        {'text': "误报反馈", 'actionType': 1, 'url': "www.baidu.com"}
-    ]]
-    await m.ep.reply(f"{gs}", via=[('Buttons', buttons)])
+    
+    info = await x.yh.Api.get_user_info("7384288")
+    x.logger.info(info)
+    x.logger.info(info.get('retcode'))
+    # await m.ep.reply(f"{gs}")
 
 async def _no_command(m):
     await m.ep.reply("Use Murexide Instead. 第三方云湖过于强大，所以本指令已删除，感谢理解。")

@@ -1,6 +1,7 @@
 # setting.py
 from .context import x, Context, Event
 from . import tool, show
+import asyncio
 
 # --------------------------------
 # Param loader. ------------------
@@ -136,38 +137,172 @@ def _setting(s= None, version= "", x:Context= x):
         }
     }
 
-def s_default(settings= None):
+def _setting_default(settings= None):
     if settings:
         return settings
     else:
         return _setting(version= x.env.VERSION)
 
+# --------------------------------
+# Get Data. ----------------------
+
+# 1. Group Data Structure.
+async def get_gs(gid, default=None):
+    async with x.lock(gid):
+        if gid in x.GS_CACHE:
+            gs = x.GS_CACHE[gid]
+        else:
+            gs = await x.db.aget(f'GS_{gid}')
+            if gs:
+                x.GS_CACHE[gid] = gs
+
+    if gs is not None and gs.get('version') in x.env.VERSIONS:
+        return gs
+    
+    return gs_default()
+
+async def gs_write(gs, gid):
+    async with x.lock(gid):
+        await x.db.aset(f'GS_{gid}', gs)
+        x.US_CACHE[gid] = gs
+
 def gs_default(settings= None):
     return {
         'version': x.env.VERSION,
-        'setting': s_default(settings),
+        'setting': _setting_default(settings),
         'records': [],
         'lead': "",
     }
 
-async def user_setting(uid, credit= False):
+# 2. User Data Structure.
+async def get_us(uid, default=None):
     async with x.lock(uid):
-        ss = x.US.get(uid)
-        if ss is None:
-            ss = ss_default()
-        if credit:
-            ss['credit'] += (ss['credit'] >=0)
-            
-        if ss['credit'] <=30:
-            await x.db.aset(f'US_{uid}', ss)
+        if uid in x.US_CACHE:
+            us = x.US_CACHE[uid]
+        else:
+            us = await x.db.aget(f'US_{uid}')
+            if us:
+                x.US_CACHE[uid] = us
 
-def ss_default():
+    if us is not None:
+        return us
+    
+    return us_default()
+
+async def us_write(us, uid):
+    async with x.lock(uid):
+        await x.db.aset(f'US_{uid}', us)
+        x.US_CACHE[uid] = us
+
+def us_default():
     return {
         'version': x.env.VERSION,
         'G': {},
         'credit': 0,
     }
 
+async def us_update(us, m):
+    x.put(us['G'], m.gid, m.super)
+    us['credit'] += (us['credit'] >=0)
+    if x.random.randint(1,2,3) ==1:
+        await us_write(us, m.sid)
+
+# --------------------------------
+# Cloud Setting. -----------------
+
+async def unify_forever():
+    try:
+        while True:
+            await to_unify()
+
+            x.logger.warning("Reconnect after 5s ...")
+            await asyncio.sleep(5)
+
+    except Exception:
+        x.logger.critical("[setting.py/unify] Unexpected exit from unify! Restart to continue.")
+
+async def to_unify():
+    try:
+        x.logger.info("Connecting to Yunhu-Core Server...")
+        ws = await x.sdk.client.ws_connect(x.env.SKYURL)
+        x.logger.warning("WebSocket to Yunhu-Core succeed.")
+
+        async for msg in ws.iter_text():
+            await _on_unify(msg)
+
+    except Exception:
+        x.logger.error("[setting.py/unify] Unexpected error.", exc_info=True)
+
+async def _on_unify(raw):
+    try:
+        data = x.json.loads(raw)
+        x.logger.info(f"[setting.py/unify] Message: {data}")
+    except Exception:
+        x.logger.error(f"[setting.py/unify] Unable to read: {raw}")
+        return
+
+    event = data.get('event')
+    data = data.get('data', {})
+
+    if event == "connected":
+        x.logger.info(f"Successfully connected {data.get('yourid')}")
+    # elif event == "new_blacklist":
+    #     await AddBlack(data.get('userId'))
+    # elif event == "del_blacklist":
+    #     DelBlack(data.get('userId'))
+    # elif event == "auto_clean_blacklist":
+    #     pass
+        # for uid in data.get('userIds', []):
+        #     try:
+        #         c.sdk.storage.delete(f"B20_{uid}")
+        #         c.B20.pop(uid, None)
+        #     except:
+        #         pass
+        # await c.to.sends(reply, admingroup, "html")
+
+# async def AddBlack(c, uid):
+#     uid_b20 = c.B20.get(uid,0)
+#     if uid_b20==-20:
+#         return c.replies.admin["√(already)"].format(uid=uid)
+#         # 已经是黑名单，就不要再鞭尸了
+
+#     elif uid_b20>20:
+#         c.B20[uid] = 18
+#         return c.replies.admin["test_warning"].format(uid=uid)
+#         # 你测试你大爷，测试还用公用指令，滚！
+
+#     try:
+#         c.sdk.storage.set(f"B20_{uid}", -20)
+#         c.B20[uid] = -20
+#     except:
+#         return c.replies.admin["√(fail)"].format(uid=uid)
+
+#     ourgroups = c.env.get("ourgroups", ["911529425"])
+#     ids = await c.to.semsg(ourgroups, uid, amount=100, page=3, style="id")
+
+#     recall_tasks = []
+#     for i, id in enumerate(ids, start=1):
+#         recall_tasks.append(c.to.drop(id[0], id[1]))
+#         if i%5==0:
+#             await asyncio.gather(*recall_tasks, return_exceptions=True)
+#             recall_tasks = []
+#             await asyncio.sleep(0.4)
+#     if recall_tasks:
+#         await asyncio.gather(*recall_tasks, return_exceptions=True)
+
+#     return c.replies.admin["√"].format(uid=uid, len=len(ids))
+
+# # 公用指令: 解除
+# def DelBlack(c, msg):
+#     uid = msg.split()[0]
+#     uid_b20 = c.B20.get(uid,0)
+#     if uid_b20<10:
+#         try:
+#             c.sdk.storage.set(f"B20_{uid}", 10)
+#             c.B20[uid] = 10
+#         except:
+#             return c.replies.admin["x(fail)"].format(uid=uid)
+#     return c.replies.admin["x"].format(uid=uid)
+
 # --------------------------------
 # Item processor. ----------------
-

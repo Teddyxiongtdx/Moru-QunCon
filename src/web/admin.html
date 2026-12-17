@@ -457,6 +457,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 14px;
+    flex-wrap: wrap;
     margin: 18px 0;
     padding: 14px 18px;
     border-radius: 14px;
@@ -678,11 +679,46 @@
     <!-- 主体 -->
     <div class="grid">
 
+      <!-- 快速调整名单（放最前面） -->
+      <section class="card card--wide" id="guardCard">
+        <div class="card__head">
+          <h2 class="card__title">快速调整名单</h2>
+          <span class="badge">黑名单 -20 / 白名单 ≥ 20</span>
+        </div>
+
+        <div class="field">
+          <label for="guardUid">用户 UID <span class="req">必填</span></label>
+          <div class="row">
+            <input class="input" id="guardUid" type="text"
+                   placeholder="输入 UID，或从下方名单点选" autocomplete="off" spellcheck="false">
+            <button class="btn btn--sm btn--primary" id="blackBtn" type="button">加入黑名单</button>
+            <button class="btn btn--sm btn--ghost" id="whiteBtn" type="button">加入白名单</button>
+          </div>
+          <span class="hint">点击按钮会先查询该用户当前积分，确认后才会写入。</span>
+        </div>
+
+        <!-- 确认区：查询到 credit 后展开 -->
+        <div id="guardConfirm" hidden>
+          <div class="statbar" style="margin: 4px 0 14px;">
+            <span class="statbar__label">UID <span id="guardConfirmUid">—</span></span>
+            <span class="statbar__value" id="guardCurrent">—</span>
+            <span class="statbar__label">→ 改写为</span>
+            <span class="statbar__value" id="guardTarget">—</span>
+          </div>
+
+          <div class="row">
+            <button class="btn btn--sm btn--primary" id="guardConfirmBtn" type="button">确认修改</button>
+            <button class="btn btn--sm btn--ghost" id="guardCancelBtn" type="button">取消</button>
+            <span class="hint" id="guardConfirmHint"></span>
+          </div>
+        </div>
+      </section>
+
       <!-- 用户分层总览 -->
       <section class="card card--wide card--coral">
         <div class="card__head">
           <h2 class="card__title">用户分层总览</h2>
-          <button class="btn btn--sm btn--ghost" id="refreshBtn" type="button">刷新名单</button>
+          <button class="btn btn--sm btn--ghost" id="refreshBtn" type="button">加载名单</button>
         </div>
 
         <div class="tiers">
@@ -693,7 +729,9 @@
               <span class="tier__hint">credit &lt; 0</span>
               <span class="tier__count" id="count-black">—</span>
             </div>
-            <div class="tier__list" id="list-black"></div>
+            <div class="tier__list" id="list-black">
+              <span class="tier__empty">点击「加载名单」获取</span>
+            </div>
           </div>
 
           <div class="tier">
@@ -703,7 +741,9 @@
               <span class="tier__hint">0 ≤ credit ≤ 20</span>
               <span class="tier__count" id="count-normal">—</span>
             </div>
-            <div class="tier__list" id="list-normal"></div>
+            <div class="tier__list" id="list-normal">
+              <span class="tier__empty">点击「加载名单」获取</span>
+            </div>
           </div>
 
           <div class="tier">
@@ -713,7 +753,9 @@
               <span class="tier__hint">credit &gt; 20</span>
               <span class="tier__count" id="count-white">—</span>
             </div>
-            <div class="tier__list" id="list-white"></div>
+            <div class="tier__list" id="list-white">
+              <span class="tier__empty">点击「加载名单」获取</span>
+            </div>
           </div>
         </div>
       </section>
@@ -882,15 +924,32 @@
   var killBtn    = $("#killBtn");
   var killLen    = $("#killLen");
 
+  /* 快速调整名单 */
+  var guardUid        = $("#guardUid");
+  var blackBtn        = $("#blackBtn");
+  var whiteBtn        = $("#whiteBtn");
+  var guardConfirm    = $("#guardConfirm");
+  var guardConfirmUid = $("#guardConfirmUid");
+  var guardCurrent    = $("#guardCurrent");
+  var guardTarget     = $("#guardTarget");
+  var guardConfirmBtn = $("#guardConfirmBtn");
+  var guardCancelBtn  = $("#guardCancelBtn");
+  var guardConfirmHint = $("#guardConfirmHint");
+
+  var pendingGuard = null;   // { uid, credit, target, mode }
+
   /* ------------------------------------------------------------
      积分展示
      ------------------------------------------------------------ */
-  function paintCredit(v) {
-    creditValue.textContent = (v === null || v === undefined) ? "—" : String(v);
+  function paintValue(el, v) {
+    if (!el) return;
+    el.textContent = (v === null || v === undefined) ? "—" : String(v);
     var n = Number(v);
-    creditValue.classList.toggle("is-neg", !isNaN(n) && n < 0);
-    creditValue.classList.toggle("is-pos", !isNaN(n) && n > 20);
+    el.classList.toggle("is-neg", !isNaN(n) && n < 0);
+    el.classList.toggle("is-pos", !isNaN(n) && n > 20);
   }
+
+  function paintCredit(v) { paintValue(creditValue, v); }
 
   /* ------------------------------------------------------------
      查询积分  GET /admin/query?uid=
@@ -953,7 +1012,96 @@
   }
 
   /* ------------------------------------------------------------
-     分层名单  GET /admin/inquiry
+     快速调整名单：黑名单 -20 / 白名单 ≥ 20
+     流程：点击 → 查询 credit → 展示确认区 → 确认后写入
+     ------------------------------------------------------------ */
+  function cancelGuard() {
+    pendingGuard = null;
+    guardConfirm.hidden = true;
+  }
+
+  function showGuardConfirm() {
+    var g = pendingGuard;
+    if (!g) { guardConfirm.hidden = true; return; }
+
+    guardConfirmUid.textContent = g.uid;
+    paintValue(guardCurrent, g.credit);
+    paintValue(guardTarget, g.target);
+
+    guardConfirmHint.textContent = g.mode === "black"
+      ? "确认后该用户积分将被改写为 -20（加入黑名单）。"
+      : "确认后该用户积分将被改写为 20（加入白名单）。";
+
+    guardConfirm.hidden = false;
+  }
+
+  function requestGuard(mode) {
+    var uid = guardUid.value.trim();
+
+    if (!uid) {
+      toast("请先填写用户 UID", "err");
+      guardUid.focus();
+      return;
+    }
+
+    var btn = mode === "black" ? blackBtn : whiteBtn;
+    setBusy(btn, true, "查询中…");
+
+    api("/query?uid=" + encodeURIComponent(uid))
+      .then(function (d) {
+        var credit = Number(d.credit != null ? d.credit : 0);
+        var target = mode === "black" ? -20 : 20;
+
+        /* 已经满足条件则不再弹出确认 */
+        if (mode === "black" && credit === target) {
+          cancelGuard();
+          toast(uid + " 当前积分已是 -20，无需修改");
+          return;
+        }
+        if (mode === "white" && credit >= target) {
+          cancelGuard();
+          toast(uid + " 当前积分 " + credit + "，已满足白名单条件（≥ 20）");
+          return;
+        }
+
+        pendingGuard = { uid: uid, credit: credit, target: target, mode: mode };
+        showGuardConfirm();
+      })
+      .catch(function (err) {
+        cancelGuard();
+        toast(err.message, "err");
+      })
+      .then(function () { setBusy(btn, false); });
+  }
+
+  function confirmGuard() {
+    var g = pendingGuard;
+    if (!g) return;
+
+    setBusy(guardConfirmBtn, true, "保存中…");
+
+    api("/rewrite?uid=" + encodeURIComponent(g.uid) + "&value=" + encodeURIComponent(String(g.target)))
+      .then(function () {
+        paintValue(guardCurrent, g.target);
+
+        /* 同步「积分查询与改写」卡片 */
+        if (uidInput.value.trim() === g.uid) {
+          paintCredit(g.target);
+          creditInput.value = g.target;
+        }
+
+        toast("已将 " + g.uid + " 的积分改写为 " + g.target +
+              (g.mode === "black" ? "（黑名单）" : "（白名单）"));
+        cancelGuard();
+      })
+      .catch(function (err) {
+        toast(err.message, "err");
+      })
+      .then(function () { setBusy(guardConfirmBtn, false); });
+  }
+
+  /* ------------------------------------------------------------
+     分层名单  GET /admin/inquiry（仅点击时加载）
      ------------------------------------------------------------ */
   function renderTier(key, uids) {
     var listEl = document.getElementById("list-" + key);
@@ -986,6 +1134,7 @@
 
   function pickUid(uid) {
     uidInput.value = uid;
+    guardUid.value = uid;           /* 同步到快速调整名单 */
     uidInput.scrollIntoView({ behavior: "smooth", block: "center" });
     try { uidInput.focus({ preventScroll: true }); } catch (e) { uidInput.focus(); }
     doQuery();
@@ -1081,9 +1230,19 @@
   refreshBtn.addEventListener("click", loadInquiry);
   killBtn.addEventListener("click", doKill);
 
-  /* 初始化 */
+  /* 快速调整名单 */
+  blackBtn.addEventListener("click", function () { requestGuard("black"); });
+  whiteBtn.addEventListener("click", function () { requestGuard("white"); });
+  guardConfirmBtn.addEventListener("click", confirmGuard);
+  guardCancelBtn.addEventListener("click", cancelGuard);
+
+  /* 输入框变更后，之前待确认的目标失效 */
+  guardUid.addEventListener("input", function () {
+    if (pendingGuard && pendingGuard.uid !== guardUid.value.trim()) cancelGuard();
+  });
+
+  /* 初始化：不再自动拉取名单，点击「加载名单」后获取 */
   paintCredit(null);
-  loadInquiry();
 
 })();
 </script>

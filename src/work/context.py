@@ -14,6 +14,7 @@ import html
 import csv
 import io
 import aiofiles
+from cachetools import LRUCache
 from pathlib import Path
 from datetime import datetime, timedelta
 from dataclasses import dataclass, field
@@ -35,6 +36,7 @@ class Env:
         self.SAFEGROUPS = configs.get("bot_admingroup", ["934215405","867108240"])
         self.WHITGROUPS = configs.get("white_groups", ["911529425"])
         self.SAFEBOTS   = configs.get("safe_bots", ["68081662","30858771","70471147"])
+        self.SKYURL     = sdk.config.getConfig("QunCon.safe_sky").get('url')
 
 env = Env()
 
@@ -47,21 +49,8 @@ def lock(iid):
     if iid not in LOCKDATA:
         LOCKDATA[iid] = asyncio.Lock()
     return LOCKDATA[iid]
-
-def _check_version(valuedict, check= True):
-    if check:
-        return valuedict.get('version') in env.VERSIONS
-    else:
-        return True
-
-async def pick_dm(data, key, default=None, check= True):
-    async with lock(key):
-        valuedict = data.get(key, None)
-
-        if valuedict is not None and _check_version(valuedict, check):
-            return valuedict
     
-    return default() if callable(default) else default
+# return default() if callable(default) else default
 
 
 def _need_tabulate(keys):
@@ -164,14 +153,14 @@ class Context:
         self.secrets = secrets
 
         self.lock = lock
-        self.pick_dm = pick_dm
+        # self.pick_dm = pick_dm
         self.pick = pick
         self.put = put
         self.escape = escape
 
         self.GList = []
-        self.GS = {}
-        self.US = {}
+        self.GS_CACHE = LRUCache(maxsize= 128)
+        self.US_CACHE = LRUCache(maxsize= 128)
         self.Temp = {}
 
         self.REM = REM
