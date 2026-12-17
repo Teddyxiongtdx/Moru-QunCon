@@ -151,6 +151,7 @@ class Context:
         self.re = re
         self.aiofiles = aiofiles
         self.secrets = secrets
+        self.datetime = datetime
 
         self.lock = lock
         # self.pick_dm = pick_dm

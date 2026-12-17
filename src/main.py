@@ -78,6 +78,70 @@ async def fundo_private_response(ep:Event):
     await command.user(UserMessage.load(ep))
 
 # --------------------------------
+# 4. Join and Leave. -------------
+
+async def _send_member_movement(gid, uid, ep:Event, messages, killed=False):
+    raw = ep.get_raw()["event"]
+    if not messages:
+        return
+
+    reply, kind = x.random.choice(messages)
+    reply = tool.replaces(reply, {
+        'name': x.escape(raw["nickname"],  (kind=="Html")),
+        'uid':  x.escape(uid,              (kind=="Html")),
+        'url':  raw['avatarUrl'],
+        'time.date':  x.datetime.now().strftime("%Y/%m/%d"),
+        'time.time':  x.datetime.now().strftime("%H:%M:%S"),
+    })
+    if killed:
+        reply = reply + "ⓘ此用户被联合拉黑"
+
+    await ep.reply(reply.strip(), kind)
+
+
+@notice.on_group_increase()
+async def ReactToGroupJoin(ep: Event):# 检测到是黑名单就禁言
+    gid = ep.get_group_id()
+    uid = ep.get_user_id()
+
+    gs = await setting.get_gs(gid)
+    judges = gs['setting']['information']['judges']
+    ss = await setting.get_us(uid)
+
+    kill = ss['credit'] <0
+    if kill:
+        await x.yh.Api.call("yunhu.kick", group_id=gid, user_id=uid)
+    
+    await _send_member_movement(gid, uid, ep, gs['setting']['information']['welcomes'], kill)
+
+    # # 三、入群验证
+    # if judges and not killed:
+    #     if judges[2]:
+    #         await to.kill(gid, uid, timespan=43200)
+    #     if judges[0]:
+    #         name = ep.get_raw()["event"]["nickname"]
+    #         url = ep.get_raw()["event"]["avatarUrl"]
+    #         if name==f"用户{uid}" and "defalut-avatars" in url: #难以想象，云湖官方设置网址的时候打错了default
+    #             resp = await to.kill(gid, uid)
+    #             if resp.get("code")==-1:
+    #                 await to.kill(gid, uid, -1)
+    #             await send("ⓘ此用户为默认昵称+默认头像，移除处理", gid, "text")
+    #     if judges[1]:
+    #         resp = await to.get_info(uid, setype="user")
+    #         if resp.get("onLineDay", 0)<5:
+    #             await to.kill(gid, uid, -1)
+    #             await send("ⓘ此用户在线天数不足，禁言处理", gid, "text")
+    #     return
+
+@notice.on_group_decrease()
+async def ReactToGroupLeave(ep: Event):
+    gid = ep.get_group_id()
+    uid = ep.get_user_id()
+    gs = await setting.get_gs(gid)
+    
+    await _send_member_movement(gid, uid, ep, gs['setting']['information']['leaves'])
+
+# --------------------------------
 # Start the program. -------------
 
 async def main():
