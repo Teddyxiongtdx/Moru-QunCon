@@ -1,5 +1,6 @@
 # show.py
 from .context import x, Context, Event
+from . import tool
 
 # --------------------------------
 # Link Render. -------------------
@@ -63,3 +64,22 @@ async def group_boards(m, boards):
     
     reply, kind = x.random.choice(boards)
     await yh_board(reply, kind, m.gid)
+
+
+async def member_movement(gid, uid, ep:Event, messages, killed=False):
+    raw = ep.get_raw()["event"]
+    if not messages:
+        return
+
+    reply, kind = x.random.choice(messages)
+    reply = tool.replaces(reply, {
+        'name': x.escape(raw["nickname"],  (kind=="Html")),
+        'uid':  x.escape(uid,              (kind=="Html")),
+        'url':  raw['avatarUrl'],
+        'time.date':  x.datetime.now().strftime("%Y/%m/%d"),
+        'time.time':  x.datetime.now().strftime("%H:%M:%S"),
+    })
+    if killed:
+        reply = reply + "※ 此进群用户被云湖核心统一隔离，请谨慎甄别"
+
+    await ep.reply(reply.strip(), kind)

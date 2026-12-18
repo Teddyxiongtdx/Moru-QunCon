@@ -80,54 +80,20 @@ async def fundo_private_response(ep:Event):
 # --------------------------------
 # 4. Join and Leave. -------------
 
-async def _send_member_movement(gid, uid, ep:Event, messages, killed=False):
-    raw = ep.get_raw()["event"]
-    if not messages:
-        return
-
-    reply, kind = x.random.choice(messages)
-    reply = tool.replaces(reply, {
-        'name': x.escape(raw["nickname"],  (kind=="Html")),
-        'uid':  x.escape(uid,              (kind=="Html")),
-        'url':  raw['avatarUrl'],
-        'time.date':  x.datetime.now().strftime("%Y/%m/%d"),
-        'time.time':  x.datetime.now().strftime("%H:%M:%S"),
-    })
-    if killed:
-        reply = reply + "※ 此进群用户被云湖核心统一隔离，请谨慎甄别"
-
-    await ep.reply(reply.strip(), kind)
-
 @notice.on_group_increase()
 async def fundo_group_join(ep: Event):# 检测到是黑名单就禁言
     gid = ep.get_group_id()
     uid = ep.get_user_id()
-
     gs = await setting.get_gs(gid)
-    people, online, every = gs['setting']['information']['judges']
     ss = await setting.get_us(uid)
 
     kill = ss['credit'] <0
+    await show.member_movement(gid, uid, ep, gs['setting']['information']['welcomes'], kill)
+
     if kill:
         await x.yh.Api.call("yunhu.kick", group_id= gid, user_id= uid)
-    
-    await _send_member_movement(gid, uid, ep, gs['setting']['information']['welcomes'], kill)
-
-    if every:
-        await x.yh.Api.call("yunhu.ban", group_id= gid, user_id= uid, duration= 43200)
-    if people:
-        name = ep.get_raw()['event']['nickname']
-        url = ep.get_raw()['event']['avatarUrl']
-        if name==f"用户{uid}" and "defalut-avatars" in url: # As you see, the offical had misspelled 'default'. So silly!
-            resp = await x.yh.Api.call("yunhu.kick", group_id= gid, user_id= uid)
-            if resp.get('retcode', -1) !=0:
-                await x.yh.Api.call("yunhu.ban", group_id= gid, user_id= uid, duration= -1)
-            await ep.reply("※ 此进群用户为默认昵称、默认头像，请谨慎甄别")
-    if online:
-        resp = await x.yh.Api.get_user_info(uid)
-        if resp['yunhu_raw']['data']['user'].get('onLineDay', 0) <5:
-            await x.yh.Api.call("yunhu.ban", group_id= gid, user_id= uid, duration= -1)
-            await ep.reply("※ 此进群用户在线天数不足，请谨慎甄别")
+    else:
+        await defender.newman(gs['setting']['information']['judges'], gid, uid, ep)
 
 @notice.on_group_decrease()
 async def fundo_group_leave(ep: Event):
@@ -135,7 +101,7 @@ async def fundo_group_leave(ep: Event):
     uid = ep.get_user_id()
     gs = await setting.get_gs(gid)
     
-    await _send_member_movement(gid, uid, ep, gs['setting']['information']['leaves'])
+    await show.member_movement(gid, uid, ep, gs['setting']['information']['leaves'])
 
 # --------------------------------
 # Start the program. -------------

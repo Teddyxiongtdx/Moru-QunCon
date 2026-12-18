@@ -36,6 +36,16 @@ async def root(m, method, gs, ss):
         return False
 
 
+class Hate(Exception):
+    def __init__(self, reason= "", level= 2, detail= None, mid= None, show_plus= ""):
+        self.reason = reason
+        self.level = level
+        self.detail = detail
+        self.mid = mid
+        self.show_plus = show_plus
+        super().__init__(f"Defender: {reason}")
+
+
 async def _erase(m:GroupMessage,  *, e, deal, records, erase= True):
     if erase:
         await x.yh.Api.call("yunhu.recall", msg_id= m.msgid, chat_id= m.gid, chat_type= "group")
@@ -217,6 +227,12 @@ def _repeatedly(records, m):
 # --------------------------------
 # Erase and Punish. --------------
 
+async def _ban(m):
+    resp = await x.yh.Api.call("yunhu.ban", group_id= m.gid, user_id= m.sid, duration= 21600)
+    if resp['retcode'] == 0:
+        await m.ep.reply("15s + 4disobey -> banned.")
+
+
 def _not_spam(m:GroupMessage, records):
     if len(records) <1:
         return True
@@ -325,18 +341,25 @@ def _recorder(m:GroupMessage, records, why, x:Context= x):
 
         
 # --------------------------------
-# Middleware. --------------------
+# Other Detections. --------------
 
-class Hate(Exception):
-    def __init__(self, reason= "", level= 2, detail= None, mid= None, show_plus= ""):
-        self.reason = reason
-        self.level = level
-        self.detail = detail
-        self.mid = mid
-        self.show_plus = show_plus
-        super().__init__(f"Defender: {reason}")
+async def newman(judges, gid, uid, ep):
+    people, online, every = judges
 
-async def _ban(m):
-    resp = await x.yh.Api.call("yunhu.ban", group_id= m.gid, user_id= m.sid, duration= 21600)
-    if resp['retcode'] == 0:
-        await m.ep.reply("15s + 4disobey -> banned.")
+    if every:
+        await x.yh.Api.call("yunhu.ban", group_id= gid, user_id= uid, duration= 43200)
+        
+    if people:
+        name = ep.get_raw()['event']['nickname']
+        url = ep.get_raw()['event']['avatarUrl']
+        if name==f"用户{uid}" and "defalut-avatars" in url: # As you see, the offical had misspelled 'default'. So silly!
+            resp = await x.yh.Api.call("yunhu.kick", group_id= gid, user_id= uid)
+            if resp.get('retcode', -1) !=0:
+                await x.yh.Api.call("yunhu.ban", group_id= gid, user_id= uid, duration= -1)
+            await ep.reply("※ 此进群用户为默认昵称、默认头像，请谨慎甄别")
+
+    if online:
+        resp = await x.yh.Api.get_user_info(uid)
+        if resp['yunhu_raw']['data']['user'].get('onLineDay', 0) <5:
+            await x.yh.Api.call("yunhu.ban", group_id= gid, user_id= uid, duration= -1)
+            await ep.reply("※ 此进群用户在线天数不足，请谨慎甄别")
