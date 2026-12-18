@@ -53,7 +53,7 @@ async def yh_board(board, ttype, chat_id, chat_type= "group"):
     await x.yh.Send.To(chat_type, chat_id).Board(board, content_type= ttype.lower())
 
 async def group_boards(m, boards):
-    if not boards:
+    if len(boards)<=1:
         return
     
     history = x.pick(x.Temp, ('history', m.gid))

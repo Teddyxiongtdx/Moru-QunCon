@@ -62,13 +62,14 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
     try:
         # Third, Data.
         async with x.lock(gid):
-            gs = x.GS.get(gid)
+            gs = _unsafe_get_gs(gid)
             if gs is None:
                 gs = gs_default(settings= detail)
-                x.GS[gid] = gs
+                x.GS_CACHE[gid] = gs
             else:
                 gs['setting'] = detail
                 gs['version'] = x.env.VERSION
+
             await x.db.aset(f'GS_{gid}', gs)
 
         # Fourth, Reply.
@@ -149,17 +150,23 @@ def _setting_default(settings= None):
 # 1. Group Data Structure.
 async def get_gs(gid, default=None):
     async with x.lock(gid):
-        if gid in x.GS_CACHE:
-            gs = x.GS_CACHE[gid]
-        else:
-            gs = await x.db.aget(f'GS_{gid}')
-            if gs:
-                x.GS_CACHE[gid] = gs
+        gs = _unsafe_get_gs(gid)
 
     if gs is not None and gs.get('version') in x.env.VERSIONS:
         return gs
     
     return gs_default()
+
+async def _unsafe_get_gs(gid):
+    if gid in x.GS_CACHE:
+        gs = x.GS_CACHE[gid]
+    else:
+        gs = await x.db.aget(f'GS_{gid}')
+        if gs:
+            x.GS_CACHE[gid] = gs
+
+    return gs
+
 
 async def gs_write(gs, gid):
     async with x.lock(gid):
