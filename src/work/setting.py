@@ -62,7 +62,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
     try:
         # Third, Data.
         async with x.lock(gid):
-            gs = _unsafe_get_gs(gid)
+            gs = await _unsafe_get_gs(gid)
             if gs is None:
                 gs = gs_default(settings= detail)
                 x.GS_CACHE[gid] = gs
@@ -150,7 +150,7 @@ def _setting_default(settings= None):
 # 1. Group Data Structure.
 async def get_gs(gid, default=None):
     async with x.lock(gid):
-        gs = _unsafe_get_gs(gid)
+        gs = await _unsafe_get_gs(gid)
 
     if gs is not None and gs.get('version') in x.env.VERSIONS:
         return gs
