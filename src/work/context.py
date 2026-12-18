@@ -5,18 +5,19 @@ from ErisPulse.Core import client, HttpRequest, StorageManager, Logger, BaseAdap
 from ErisPulse.Core.Event import message, command, notice, Event
 configs = sdk.config.getConfig('QunCon', {})
 
+import io
 import re
+import csv
 import time
 import json
+import html
 import random
 import secrets
-import html
-import csv
-import io
+import base64
 import aiofiles
-from cachetools import LRUCache
 from pathlib import Path
 from datetime import datetime, timedelta
+from cachetools import LRUCache
 from dataclasses import dataclass, field
 
 # --------------------------------
@@ -37,6 +38,7 @@ class Env:
         self.WHITGROUPS = configs.get("white_groups", ["911529425"])
         self.SAFEBOTS   = configs.get("safe_bots", ["68081662","30858771","70471147"])
         self.SKYURL     = sdk.config.getConfig("QunCon.safe_sky", {}).get('url')
+        self.SERVICEURL = configs.get("service_url", "")
 
 env = Env()
 
@@ -133,30 +135,30 @@ class Context:
     def __init__(self, **kwargs):
         self.r = sdk
         self.sdk = sdk
-        self.logger:Logger = sdk.logger
-        self.db:StorageManager = sdk.storage
         self.message = message
         self.command = command
-        self.notice = notice
-        self.router = sdk.router
+        self.notice  = notice
+        self.router  = sdk.router
+        self.logger:Logger = sdk.logger
+        self.db:StorageManager = sdk.storage
 
-        self.env = env
         self.yh:BaseAdapter = None
-        self.json = json
-        self.csv = csv
+        self.env = env
         self.io = io
+        self.re = re
+        self.csv = csv
         self.time = time
         self.html = html
+        self.json = json
         self.random = random
-        self.re = re
-        self.aiofiles = aiofiles
+        self.base64 = base64
         self.secrets = secrets
+        self.aiofiles = aiofiles
         self.datetime = datetime
 
         self.lock = lock
-        # self.pick_dm = pick_dm
         self.pick = pick
-        self.put = put
+        self.put  = put
         self.escape = escape
 
         self.GList = []
@@ -173,6 +175,7 @@ x = Context()
 
 @dataclass
 class GroupMessage:
+    ep:       Event
     gid:      str
     sid:      str
     same:     str
@@ -188,7 +191,6 @@ class GroupMessage:
     parent:   str
     parentid: str
     textual:  bool
-    ep:       Event
 
     @classmethod
     def load(cls, ep:Event):
@@ -202,6 +204,7 @@ class GroupMessage:
             msg = mco.get('text', "")
 
         return cls(
+            ep=       ep,
             gid=      ep.get_group_id(),
             sid=      ep.get_user_id(),
             same=     ep.get_user_nickname() or "无名用户",
@@ -217,11 +220,11 @@ class GroupMessage:
             parent=   mco.get('parent', ""),
             parentid= raw['message'].get('commandId', 0),
             textual=  ttype in ('text', 'markdown', 'html', 'post', 'form'),
-            ep=       ep,
         )
 
 @dataclass
 class UserMessage:
+    ep:       Event
     uid:      str
     uame:     str
     uava:     str
@@ -233,7 +236,6 @@ class UserMessage:
     cmdid:    int
     parent:   str
     parentid: str
-    ep:       Event
 
     @classmethod
     def load(cls, ep:Event):
@@ -247,6 +249,7 @@ class UserMessage:
             msg = mco.get('text', "")
 
         return cls(
+            ep=       ep,
             uid=      ep.get_user_id(),
             uame=     ep.get_user_nickname() or "无名用户",
             uava=     raw['sender'].get('senderAvatarUrl', ""),
@@ -258,5 +261,4 @@ class UserMessage:
             cmdid=    raw['message'].get('parentId', ""),
             parent=   mco.get('parent', ""),
             parentid= raw['message'].get('commandId', 0),
-            ep=       ep,
         )

@@ -111,6 +111,9 @@ def replaces(text:str, values:dict):
         text = text.replace("{" + key + "}", str(value))
     return text
 
+def encode64(text: str) -> str:
+    return x.base64.urlsafe_b64encode(text.encode()).decode().rstrip("=")
+
 # --------------------------------
 # Type Checker. ------------------
 

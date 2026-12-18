@@ -8,7 +8,7 @@ from types import SimpleNamespace
 # 1. Initialize. -----------------
 
 @x.sdk.lifecycle.on("core.init.complete")
-async def fundo_execution(ep:Event, x:Context= x):
+async def fundo_execution(ep:Event):
     x.yh = x.r.adapter.get('yunhu')
     x.GList = await x.db.aget('GList', [])
 
@@ -19,7 +19,7 @@ async def fundo_execution(ep:Event, x:Context= x):
 # 2. Settings. -------------------
 
 @notice.on_notice()
-async def fundo_notice_setting(ep:Event, x:Context= x):
+async def fundo_notice_setting(ep:Event):
     if ep.get('detail_type') !="yunhu_bot_setting":
         return
 
@@ -29,7 +29,7 @@ async def fundo_notice_setting(ep:Event, x:Context= x):
 # 3. Msg. ------------------------
 
 @message.on_group_message()
-async def fundo_normal_group_response(ep:Event, x:Context= x):
+async def fundo_normal_group_response(ep:Event):
     m = GroupMessage.load(ep)
     gs = await setting.get_gs(m.gid)
     ss = await setting.get_us(m.sid)
@@ -55,7 +55,7 @@ async def fundo_normal_group_response(ep:Event, x:Context= x):
     # Final Process.
     if gs['lead'] !=m.sid and m.super =="owner":
         gs['lead'] = m.sid
-    x.logger.info(ss['credit'])
+    x.logger.info(f"{m.sid}.credit: {ss['credit']}")
     await setting.us_update(ss, m)
     
     await show.group_boards(m, gs['setting']['information']['boards'])
@@ -68,7 +68,7 @@ async def fundo_private_response(ep:Event):
 # 4. Join and Leave. -------------
 
 @notice.on_group_increase()
-async def fundo_group_join(ep: Event):# 检测到是黑名单就禁言
+async def fundo_group_join(ep: Event):
     gid = ep.get_group_id()
     uid = ep.get_user_id()
     gs = await setting.get_gs(gid)

@@ -170,3 +170,22 @@ async def admin_kill(request: HttpRequest):
         await asyncio.gather(*tasks, return_exceptions= True)
     
     return _ok(uids= uids, gids= gids, len= len(ids))
+
+
+@x.router.get("os", "/false-alarm")
+async def false_alarm_web(request: HttpRequest):
+    async with x.aiofiles.open(x.env.WEB_DIR /"false_alarm.html", "r", encoding="utf-8") as f:
+        content = await f.read()
+    return HTMLResponse(content)
+
+
+@x.router.post("os", "/false-alarm", rate_limit= "5/minute")
+async def false_alarm(request: HttpRequest):
+    data = await request.json()
+    await x.yh.Send.To("user", x.env.MY).Markdown(
+        "### 违规申诉\n"
+        f"> ids: {data.get('gid') }.{data.get('uid') }\n"
+        f"> why: {data.get('why') }\n"
+        f"> say: {data.get('say') }\n\n"
+        f"**{data.get('appeal') }**"
+    )

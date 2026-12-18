@@ -5,7 +5,7 @@ import asyncio
 import zlib
 from collections import deque
 from rapidfuzz import fuzz
-import traceback
+import base64
 
 # --------------------------------
 # Root Defender. -----------------
@@ -258,12 +258,23 @@ async def _show_msg(m:GroupMessage, res, why, erase= True, x:Context= x):
 
         if not erase:
             reply = reply + "\n※ 本次从宽处理，未撤回消息，请勿再次违规"
-        buttons = [[{'text': "误报反馈", 'actionType': 1, 'url': "www.baidu.com"}]]
+
+        if True:   # Will write in the future.
+            buttons = [[{'text': "误报反馈", 'actionType': 1, 'url': _url(m, why)}]]
+        else:
+            buttons = [[]]
 
         await m.ep.reply(reply.strip(), kind, via=[('Buttons', buttons)])
 
     except Exception:
         x.logger.error("[defender.py/_show_msg] Unexpected error.", exc_info=True)
+
+def _url(m:GroupMessage, why):
+    reason = tool.encode64(why)
+    msg = tool.encode64(m.mcomsg)
+    uid = tool.encode64(m.sid)
+    gid = tool.encode64(m.gid)
+    return f"{x.env.SERVICEURL}/os/false-alarm?w={msg}&x={reason}&y={uid}&z={gid}"
 
 
 async def _show_msg_user(m:GroupMessage, res, why, detail, x:Context= x):

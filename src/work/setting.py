@@ -204,7 +204,7 @@ def us_default():
 async def us_update(us, m):
     x.put(us['G'], m.gid, m.super)
     us['credit'] += (us['credit'] >=0)
-    if x.random.randint(1,2,3) ==1:
+    if x.random.randint(1,3) ==1:
         await us_write(us, m.sid)
 
 # --------------------------------
