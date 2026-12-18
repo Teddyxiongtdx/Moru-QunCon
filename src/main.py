@@ -1,6 +1,7 @@
 # main.py
 import asyncio
 from work.context import x, Context, message, command, notice, Event, GroupMessage, UserMessage
+from work.ai import ai
 from work import setting, defender, command, web, tool, show
 from types import SimpleNamespace
 
@@ -11,6 +12,8 @@ from types import SimpleNamespace
 async def fundo_execution(ep:Event):
     x.yh = x.r.adapter.get('yunhu')
     x.GList = await x.db.aget('GList', [])
+
+    ai.load(**x.env.AI)
 
     x.logger.warning("[main.py/Init] init.complete")
     await x.yh.Send.To("group", x.env.MYGROUP).Text("init.complete")

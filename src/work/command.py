@@ -1,5 +1,6 @@
 # command.py
 from .context import x, Context, Event, GroupMessage, UserMessage
+from .ai import ai
 from . import tool, show
 import asyncio
 from functools import partial
@@ -38,6 +39,9 @@ async def group(m:GroupMessage, gs):
 
 async def user(m:UserMessage):
     try:
+        if m.msg =="/ai" and m.uid ==x.env.MY:
+            await _ai(m)
+
         if await help_reply(m):
             return True
 
@@ -147,7 +151,6 @@ async def _punish(m, api_name, timese=False):
 
     await m.ep.reply(f"To {ats}")
 
-
 # --------------------------------
 # Help and Reply. ----------------
 
@@ -184,6 +187,32 @@ async def _ping(m):
 
 async def _ver(m):
     await m.ep.reply(f"Bot version: {x.env.VERSION}")
+
+
+# --------------------------------
+# Ai. ----------------------------
+
+async def _ai(m:UserMessage):
+    msgs = await m.ep.collect([
+        {'key': "name", 'prompt': "请输入转述名称，参考值：default"},
+        {'key': "url", 'prompt': "请输入OpenAi格式的base_url"},
+        {'key': "key", 'prompt': "请输入apikey"},
+        {'key': "model", 'prompt': "请输入模型名称（如：mimo-v2.5）"},
+        {'key': "timeout", 'prompt': "请输入超时，参考值：3.0"},
+    ])
+    if not msgs:
+        return
+    
+    url = msgs.get('url')
+    key = msgs.get('key')
+    model = msgs.get('model')
+    name = msgs.get('name')
+    timeout = msgs.get('timeout')
+    if not (url and key and model and name and timeout):
+        return
+
+    ai.load(name, model, url, key, timeout= float(timeout))
+    await m.ep.reply('Success.')
 
 
 # async def reply2467(c, msg, yhid, chat="group", ginfo=None, info=None, ep=None) -> int:

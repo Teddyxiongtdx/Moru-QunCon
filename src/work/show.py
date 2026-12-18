@@ -13,7 +13,7 @@ async def show_links(m, links, must_show=False):
 
     meta = max((link_kinds[k] for _, k in links), key=lambda m: m['priority'])
     label = len(links) if meta['label'] == "{len}" else meta['label']
-    if not must_show and meta['priority'] <3:
+    if not must_show and meta['priority'] in (1,2,5):
         return
     
     await m.ep.reply(

@@ -39,6 +39,7 @@ class Env:
         self.SAFEBOTS   = configs.get("safe_bots", ["68081662","30858771","70471147"])
         self.SKYURL     = sdk.config.getConfig("QunCon.safe_sky", {}).get('url')
         self.SERVICEURL = configs.get("service_url", "")
+        self.AI         = sdk.config.getConfig("QunCon.ai", {})
 
 env = Env()
 
