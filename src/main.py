@@ -2,6 +2,7 @@
 import asyncio
 from work.context import x, Context, message, command, notice, Event, GroupMessage, UserMessage
 from work import setting, defender, command, web, tool, show
+from types import SimpleNamespace
 
 # --------------------------------
 # 1. Initialize. -----------------
@@ -9,21 +10,7 @@ from work import setting, defender, command, web, tool, show
 @x.sdk.lifecycle.on("core.init.complete")
 async def fundo_execution(ep:Event, x:Context= x):
     x.yh = x.r.adapter.get('yunhu')
-
-    # Loading Data: GList, GS, US
-    keys = await x.db.aget_all_keys()
-
     x.GList = await x.db.aget('GList', [])
-
-    # gs_keys = [key for key in keys if key.startswith('GS_')]
-    # gs_data = await x.db.aget_multi(gs_keys)
-    # for gid, value in gs_data.items():
-    #     x.GS[gid[3:]] = value
-    
-    # us_keys = [key for key in keys if key.startswith('US_')]
-    # us_data = await x.db.aget_multi(us_keys)
-    # for uid, value in us_data.items():
-    #     x.US[uid[3:]] = value
 
     x.logger.warning("[main.py/Init] init.complete")
     await x.yh.Send.To("group", x.env.MYGROUP).Text("init.complete")
@@ -102,6 +89,19 @@ async def fundo_group_leave(ep: Event):
     gs = await setting.get_gs(gid)
     
     await show.member_movement(gid, uid, ep, gs['setting']['information']['leaves'])
+
+# --------------------------------
+# 5. Other Notices ---------------
+
+@notice.on_notice()
+async def fundo_buttons(ep: Event):
+    if ep.get('detail_type')!="yunhu_button_click":
+        return
+
+
+@notice.on_friend_add()
+async def fundo_introduce_botself(ep: Event):
+    await command.help(SimpleNamespace(ep=ep))
 
 # --------------------------------
 # Start the program. -------------

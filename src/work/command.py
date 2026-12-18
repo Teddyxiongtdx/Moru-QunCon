@@ -153,9 +153,9 @@ async def _punish(m, api_name, timese=False):
 
 async def help_reply(m:GroupMessage|UserMessage):
     helps = {
-        '/qg': _help,
-        '/QunCon': _help,
-        '/群规': _help,
+        '/qg': help,
+        '/QunCon': help,
+        '/群规': help,
         '/law': _law,
         '/ping': _ping,
         '/ver': _ver,
@@ -165,7 +165,7 @@ async def help_reply(m:GroupMessage|UserMessage):
         await fun(m)
         return True
 
-async def _help(m):
+async def help(m):
     await m.ep.reply(
         '<a href="https://www.yhchat.com/c/p/47275"><img src="https://chat-img.jwznb.com/'
         '9fcc42a0aec266cd2a563c975f3c7204.png" style="max-width:200px;"></a>', "Html"
