@@ -113,15 +113,15 @@ async def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
             # And when user asks for help, admin can tell him the word by using setting permission.
 
             result = await ai.check_content(m.mcomsg, m.parent)
-            crime, label = {
+            safe, label = {
                 1: ("scam",  "骚扰诈骗"),
                 2: ("pron",  "色情"),
                 3: ("abuse", "骂人"),
                 4: ("sense", "敏感"),
                 5: ("troll", "引战"),
-            }.get(result)
+            }.get(result, ("safe", ""))
 
-            if gs.get(crime):
+            if safe !="safe" and gs.get(safe):
                 raise Hate(f"<Ai> {label}", level=1)
                     
     

@@ -85,8 +85,8 @@ async def _test(m: GroupMessage, gs):
 
     # 排行
     results = []
-    results.append(await counter.rank_groups("yunhu", days=7, limit=10))
-    results.append(await counter.rank_group_members("yunhu", gid=m.gid, days=1, limit=10))
+    results.append()
+    results.append()
     results.append(await counter.rank_platform_members("yunhu", days=30, limit=20))
     results.append(await counter.ranking("members", "yunhu", days=7, limit=10, gid=m.gid))
 
@@ -97,7 +97,7 @@ async def _test(m: GroupMessage, gs):
     results.append(await counter.group_changes("yunhu"))
 
     for r in results:
-        await m.ep.reply(r)
+        await m.ep.reply(f"{r}")
         asyncio.sleep(1)
 
 async def _no_command(m):

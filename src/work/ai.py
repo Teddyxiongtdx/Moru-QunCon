@@ -1,6 +1,6 @@
 # ai.py
 from .context import x
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, APITimeoutError, APIError
 from typing import Any
 
 # --------------------------------
@@ -43,7 +43,14 @@ class Ai:
             "messages": messages,
             **kwargs,
         }
-        response = await ai['client'].chat.completions.create(**payload)
+        try:
+            response = await ai['client'].chat.completions.create(**payload)
+        except APITimeoutError as e:
+            x.logger.warning(f"[ai] 请求超时 name={name} msg={e}")
+            raise
+        except APIError as e:
+            x.logger.error(f"[ai] API 错误 name={name} msg={e}")
+            raise
         return response.choices[0].message.content
 
 
@@ -73,6 +80,13 @@ class Ai:
 
         try:
             result = await call()
+
+        except APITimeoutError:
+            return default
+        
+        except APIError:
+            return default
+        
         except Exception:
             x.logger.error("[ai.py] AI Error.", exc_info=True)
             return default
@@ -97,7 +111,7 @@ class Ai:
         if parent:
             raw = f"> Reply Bot: {parent}\n---\n{text}"
         else:
-            raw = raw
+            raw = text
 
         return await self._cached_check(
             self._cache_content,
