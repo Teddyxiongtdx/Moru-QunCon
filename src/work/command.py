@@ -81,10 +81,24 @@ async def _test(m: GroupMessage, gs):
     if m.sid != x.env.MY:
         return
     
-    info = await x.yh.Api.get_user_info("7384288")
-    x.logger.info(info)
-    x.logger.info(info.get('retcode'))
-    # await m.ep.reply(f"{gs}")
+    counter = x.sdk.module.get("YunhuMsgCounter")
+
+    # 排行
+    results = []
+    results.append(await counter.rank_groups("yunhu", days=7, limit=10))
+    results.append(await counter.rank_group_members("yunhu", gid=m.gid, days=1, limit=10))
+    results.append(await counter.rank_platform_members("yunhu", days=30, limit=20))
+    results.append(await counter.ranking("members", "yunhu", days=7, limit=10, gid=m.gid))
+
+    # 进退群
+    results.append(await counter.get_enter("yunhu", uid=m.sid, gid=m.gid))   # -> 3
+    results.append(await counter.get_leave("yunhu", uid=m.sid, gid=m.gid))   # -> 1
+    results.append(await counter.member_changes("yunhu", gid=m.gid))
+    results.append(await counter.group_changes("yunhu"))
+
+    for r in results:
+        await m.ep.reply(r)
+        asyncio.sleep(1)
 
 async def _no_command(m):
     await m.ep.reply("Use Murexide Instead. 第三方云湖过于强大，所以本指令已删除，感谢理解。")

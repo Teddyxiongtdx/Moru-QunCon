@@ -1,13 +1,22 @@
 # ai.py
-from .context import x, Context, Event
+from .context import x
 from openai import AsyncOpenAI
 from typing import Any
 
+# --------------------------------
+# Prompts. -----------------------
+
+LINK_PROMPT    = (x.env.PRO_DIR / "link.txt"   ).read_text(encoding="utf-8")
+CONTENT_PROMPT = (x.env.PRO_DIR / "content.txt").read_text(encoding="utf-8")
+
+# --------------------------------
+# Class. -------------------------
 
 class Ai:
     def __init__(self):
         self.AIS: dict[str, AsyncOpenAI] = {}
         self._cache_link: dict[str, bool] = {}
+        self._cache_content: dict[str, bool] = {}
 
     # --------------------------------
     # First, load model. -------------
@@ -50,41 +59,51 @@ class Ai:
     # --------------------------------
     # Third, Use ask. ----------------
 
-    # Link Safe Checker
-    async def _check_link_impl(self, link: str, name: str) -> bool:
-        prompt = (
-            'You are a link safety classifier. Evaluate given URL, return its safety level.\n'
-            '2 = Mainstream, official, or clearly safe links\n'
-            '1 = Uncertain, unclear, or unverifiable links\n'
-            '0 = Dangerous, scam, phishing, pornographic, or dark web links\n'
-            '\nReturn JSON only, no extra text.\nFormat: {"safe": int}'
-        )
+    async def _classify(self, prompt:str, content:str, name:str, field:str):
         messages = [
             {'role': "system", 'content': prompt},
-            {'role': "user", 'content': f"{link}"},
+            {'role': "user", 'content': content},
         ]
         result = await self.ask_json(messages, name= name, temperature= 0.1, max_tokens= 50)
-        return result.get('safe')
+        return result.get(field)
 
+    async def _cached_check(self, cache:dict, key:str, call, default:int):
+        if key in cache:
+            return cache[key]
+
+        try:
+            result = await call()
+        except Exception:
+            x.logger.error("[ai.py] AI Error.", exc_info=True)
+            return default
+
+        if result is None:
+            return default
+
+        cache[key] = result
+        x.logger.info(result)
+        return result
 
     async def check_link_safe(self, raw:str):
         link = raw.strip().rstrip("/").lower()
+        return await self._cached_check(
+            self._cache_link,
+            link,
+            lambda: self._classify(LINK_PROMPT, link, "default", "safe"),
+            default= 1,
+        )
 
-        if link in self._cache_link:
-            return self._cache_link[link]
+    async def check_content(self, text:str, parent:str):
+        if parent:
+            raw = f"> Reply Bot: {parent}\n---\n{text}"
         else:
-            try:
-                result = await self._check_link_impl(link, "default")
-            except Exception:
-                x.logger.error("[ai.py/check_link_safe] AI Error.", exc_info=True)
-                return 1
-            
-            if result:
-                self._cache_link[link] = result
-                x.logger.info(result)
-                return result
-            
-            else:
-                return 1
+            raw = raw
+
+        return await self._cached_check(
+            self._cache_content,
+            raw,
+            lambda: self._classify(CONTENT_PROMPT, raw, "default", "type"),
+            default= 0,
+        )
 
 ai = Ai()

@@ -1,5 +1,6 @@
 # defender.py
 from .context import x, Context, Event, GroupMessage
+from .ai import ai
 from . import tool, turn
 import asyncio
 import zlib
@@ -18,7 +19,7 @@ async def root(m, method, gs, ss):
         if method =="user":
             return _detect_user_risk(m, gs_defender, ss_credit)
         else:
-            return _detect_content_risk(m, gs_defender, ss_credit)
+            return await _detect_content_risk(m, gs_defender, ss_credit)
 
     except Hate as e:
         info = {
@@ -94,7 +95,7 @@ def _detect_user_risk(m:GroupMessage, gs, credit, x:Context= x):
         raise Hate("<Yunhu-Core> 用户被云湖核心统一隔离")
 
 
-def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
+async def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
     # First, let's check content.
     if m.textual:
         # word detect
@@ -104,12 +105,25 @@ def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
         else:
             for w in gs['wordF']['wd']:
                 if w in m.mcomsg:
-                    raise Hate("<Word> 违禁词", level= 1, detail={'word': w})
+                    raise Hate("<Word> 违禁词", level= 1, detail= {'word': w})
             for p in gs['wordF']['zz']:
                 if x.re.search(p, m.mcomsg):
-                    raise Hate("<Word> 违禁词", level= 1, detail={'word': p})
+                    raise Hate("<Word> 违禁词", level= 1, detail= {'word': p})
             # In reality, showing the banned word directly may let user escape it too easily.
             # And when user asks for help, admin can tell him the word by using setting permission.
+
+            result = await ai.check_content(m.mcomsg, m.parent)
+            crime, label = {
+                1: ("scam",  "骚扰诈骗"),
+                2: ("pron",  "色情"),
+                3: ("abuse", "骂人"),
+                4: ("sense", "敏感"),
+                5: ("troll", "引战"),
+            }.get(result)
+
+            if gs.get(crime):
+                raise Hate(f"<Ai> {label}", level=1)
+                    
     
     # Second, let's check frequent.
     histories = _detect_frequent(m)

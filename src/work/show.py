@@ -72,6 +72,7 @@ async def member_movement(gid, uid, ep:Event, messages, killed=False):
         return
 
     reply, kind = x.random.choice(messages)
+    at = "@{uid}" in reply
     reply = tool.replaces(reply, {
         'name': x.escape(raw["nickname"],  (kind=="Html")),
         'uid':  x.escape(uid,              (kind=="Html")),
@@ -82,4 +83,4 @@ async def member_movement(gid, uid, ep:Event, messages, killed=False):
     if killed:
         reply = reply + "※ 此进群用户被云湖核心统一隔离，请谨慎甄别"
 
-    await ep.reply(reply.strip(), kind)
+    await ep.reply(reply.strip(), kind, at_users= [uid] if at else None)

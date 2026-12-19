@@ -28,8 +28,9 @@ DIR = Path(__file__).resolve().parent.parent
 class Env:
     def __init__(self, **kwargs):
         self.env = configs
-        self.DIR = DIR               # src/
-        self.WEB_DIR = DIR / "web"   # src/web/
+        self.DIR = DIR                   # src/
+        self.WEB_DIR = DIR / "web"       # src/web/
+        self.PRO_DIR = DIR / "prompts"   # src/prompts/
         self.VERSION    = "0.0.0"
         self.VERSIONS   = ["0.0.0"]
         self.MY         = "7384288"
