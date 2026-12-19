@@ -65,13 +65,13 @@ async def _token(m):
     await m.ep.reply(f"{tool.token_generate()}\n Pls use in 15 min. \n Page: ")
 
 async def _hot(m):
-    await m.ep.reply("hot.")
-    # counts = sdk.MsgCounter.get_summary("yunhu", gid=gid, reply="details")
-    # logger.debug(f"{counts}")
-    # await send("报告生成中", gid)
-    # report = await asyncio.to_thread(tool_hotreport.report, gid, counts)
-    # await sdk.adapter.get("yunhu").Send.To("user", sid).File(report.encode("utf-8"),filename="report.html") # type: ignore
-    # await send("报告已发送到私信", gid)
+    day = 1
+    if "7" in m.msg:
+        day = 7
+    elif "30" in m.msg:
+        day = 30
+        
+    await show.build_group_rank_html(m, day)
 
 async def _drop(m, gs):
     reply = tool.kill_records_html(gs['records'])

@@ -27,12 +27,14 @@ async def root(m, method, gs, ss):
             'deal': gs['setting']['information']['deal'], 
             'records': gs['records']
         }
-        if e.level ==2 or not info['deal']['dlt_warn']:
-            if _repeatedly(info['records'], m):
-                await _ban()
-            await _erase(m, erase=True, **info)
-        else:
-            await _erase(m, erase=True, **info)
+
+        repeat = _repeat(info['records'], m)
+        ban = len(repeat) >= 4 and info['deal']['dlt_hard']
+        erase = e.level == 2 or not info['deal']['dlt_warn'] or len(repeat) >= 2
+
+        if ban:
+            await _ban(m)
+        await _erase(m, erase=erase, **info)
 
         return False
 
@@ -234,8 +236,8 @@ def _detect_spam_content(msg):
     return 0
 
 
-def _repeatedly(records, m):
-    return len([r for r in records if r['time'] >m.time -15 and r['sid'] ==m.sid]) >=4
+def _repeat(records, m):
+    return [r for r in records if r['time'] >m.time -15 and r['sid'] ==m.sid]
 
 
 # --------------------------------
@@ -271,7 +273,7 @@ async def _show_msg(m:GroupMessage, res, why, erase= True, x:Context= x):
         })
 
         if not erase:
-            reply = reply + "\n※ 本次从宽处理，未撤回消息，请勿再次违规"
+            reply = reply + "\n※ 测试中，未撤回消息" # 正式版：本次从宽处理，未撤回消息，请勿再次违规
 
         if True:   # Will write in the future.
             buttons = [[{'text': "误报反馈", 'actionType': 1, 'url': _url(m, why)}]]

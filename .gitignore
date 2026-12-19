@@ -1,6 +1,7 @@
 **/config/config.db
 **/config/*.toml
 
+prompts/
 logs/
 __pycache__/
 *.pyc
