@@ -161,6 +161,7 @@ async def help_reply(m:GroupMessage|UserMessage):
         '/QunCon': help,
         '/群规': help,
         '/law': _law,
+        '/help': _help,
         '/ping': _ping,
         '/ver': _ver,
     }
@@ -173,6 +174,15 @@ async def help(m):
     await m.ep.reply(
         '<a href="https://www.yhchat.com/c/p/47275"><img src="https://chat-img.jwznb.com/'
         '9fcc42a0aec266cd2a563c975f3c7204.png" style="max-width:200px;"></a>', "Html"
+    )
+
+async def _help(m):
+    await m.ep.reply(
+        "/report 获取撤回记录"
+        "/ban 禁言 /kick 踢 /unban 解禁"
+        "/link 全部链接检查"
+        "/see 隐藏链接检查"
+        "/hot 查看群热度"
     )
 
 async def _law(m):
