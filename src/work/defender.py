@@ -113,19 +113,7 @@ async def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
                     raise Hate("<Word> 违禁词", level= 1, detail= {'word': p})
             # In reality, showing the banned word directly may let user escape it too easily.
             # And when user asks for help, admin can tell him the word by using setting permission.
-
-            result = await ai.check_content(m.mcomsg, m.parent)
-            safe, label = {
-                1: ("scam",  "骚扰诈骗"),
-                2: ("pron",  "色情"),
-                3: ("abuse", "骂人"),
-                4: ("sense", "敏感"),
-                5: ("troll", "引战"),
-            }.get(result, ("safe", ""))
-
-            if safe !="safe" and gs.get(safe):
-                raise Hate(f"<Ai> {label}", level=1)
-                    
+            await _detect_ai(m, gs)
     
     # Second, let's check frequent.
     histories = _detect_frequent(m)
@@ -148,6 +136,40 @@ async def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
 
 # --------------------------------
 # Related Detect Function. -------
+
+async def _detect_ai(m:GroupMessage, gs):
+    ai_points = x.pick(x.Temp, ('ai_point', m.gid), {})
+    if len(ai_points) ==0:
+        x.put(x.Temp, ('ai_point', m.gid), ai_points)
+
+    # Get detail.
+    result = await ai.check_content(m.mcomsg, m.parent)
+
+    # Testing code, remove in formal version.
+    if result !=0:
+        x.yh.Send.To("user", x.env.MY).Text(f"{m.gid}: {m.mcomsg} -> {result}")
+    
+    cate, point = ai_points.get(m.sid, [0, 0])
+
+    # Calculate new cate and point
+    if result ==0:
+        if point >0:
+            ai_points[m.sid] = [cate, point -1]  # Safe content: fall back.
+    elif result == cate or cate == 0:
+        ai_points[m.sid] = [result, point +1]  # Unsafe content: rise up.
+    else:
+        ai_points[m.sid] = [result, 1]     # Different category: change category.
+
+    if point <3:
+        return
+    safe, label = {
+        2: ("pron", "色情"),
+        3: ("abuse", "骂人"),
+        4: ("sense", "敏感"),
+    }.get(cate, ("safe", ""))
+    if safe !="safe" and gs.get(safe):
+        raise Hate(f"<Ai> {label}", level=1)
+
 
 def _detect_frequent(m:GroupMessage):
     # Prepare data.

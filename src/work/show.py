@@ -77,6 +77,7 @@ async def member_movement(gid, uid, ep:Event, messages, killed=False):
         'name': x.escape(raw["nickname"],  (kind=="Html")),
         'uid':  x.escape(uid,              (kind=="Html")),
         'url':  raw['avatarUrl'],
+        'count': x.sdk.module.get("YunhuMsgCounter").get_enter("yunhu", uid= uid, gid= gid),
         'time.date':  x.datetime.now().strftime("%Y/%m/%d"),
         'time.time':  x.datetime.now().strftime("%H:%M:%S"),
     })
