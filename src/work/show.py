@@ -1,6 +1,7 @@
 # show.py
 from .context import x, Context, Event
 from . import tool
+from datetime import datetime, timezone, timedelta
 
 # --------------------------------
 # Link Render. -------------------
@@ -117,4 +118,29 @@ async def build_group_rank_html(m, day, top_n=10):
         f'<ol style="margin:6px 0 6px 24px;padding:0;"><li>距上一名还差 <b>{gap}</b> 条消息</li>'
         f'<li>TOP 10<ol style="margin:4px 0 4px 20px;padding:0;">{speaker_items}</ol></li>'
         '</ol></details>', "Html"
+    )
+
+async def build_defender_records_html(m, records):
+    if not records:
+        m.ep.reply("No dlt history.")
+
+    rows_html = []
+    for rec in records:
+        sid = rec.get('sid', "")
+        t = rec.get('time', 0)
+        time_str = datetime.fromtimestamp(t, tz=timezone(timedelta(hours=8))).strftime('%m/%d %H:%M')
+        reason = x.html.escape(rec.get('reason', ""))
+        rows_html.append(
+            '<tr style="border-bottom: 2px solid #ccc;">\n'
+            f'<td style="padding: 12px 8px; border: 1px solid #ccc;">{sid}<br>{time_str}</td>\n'
+            f'<td style="padding: 12px 8px; border: 1px solid #ccc;">{reason}</td>\n</tr>'
+        )
+    
+    await m.ep.reply(
+        '<details><summary style="color:#0099cc; font-weight:500;">撤回记录</summary><div style="overflow'
+        '-x: auto; -webkit-overflow-scrolling: touch;"><table style="border-collapse:collapse; width:100%;'
+        'margin:12px 0;table-layout:fixed;"><thead><tr style="background-color:#e0f7ff; font-weight:500;">'
+        '<th style="padding:12px 8px;border:1px solid #ccc;text-align:left;">撤回者ID<br>撤回时间</th><th '
+        'style="padding:12px 8px;border:1px solid #ccc;text-align:left;">撤回原因</th></tr></thead><tbody>'
+        f'{chr(10).join(rows_html)}</tbody></table></div></details>', "Html"
     )

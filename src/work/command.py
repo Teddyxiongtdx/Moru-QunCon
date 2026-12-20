@@ -12,17 +12,17 @@ async def group(m:GroupMessage, gs):
     try:
         if m.super in ["administrator","owner"]:
             commands = {
-                '/drop':  partial(_drop, gs=gs),
-                '/test':  partial(_test, gs=gs),
-                '/ban':   partial(_punish, api_name="yunhu.ban", timese=True),
-                '/kick':  partial(_punish, api_name="yunhu.kick"),
-                '/unban': partial(_punish, api_name="yunhu.unban"),
-                '/link':  partial(link, msg= m.parent),
-                '/ad':    partial(link, msg= m.parent),
-                '/token': _token,
-                '/hot':   _hot,
-                '/!':     _no_command,
-                '/！':    _no_command,
+                '/report': partial(_drop, gs=gs),
+                '/test':   partial(_test, gs=gs),
+                '/ban':    partial(_punish, api_name="yunhu.ban", timese=True),
+                '/kick':   partial(_punish, api_name="yunhu.kick"),
+                '/unban':  partial(_punish, api_name="yunhu.unban"),
+                '/link':   partial(link, msg= m.parent, get_all= True),
+                '/see':    partial(link, msg= m.parent, get_all= False),
+                '/key':    _token,
+                '/hot':    _hot,
+                '/!':      _no_command,
+                '/！':     _no_command,
             }
             fun = commands.get(m.msg.split(" ", maxsplit= 1)[0])
             if fun:
@@ -41,6 +41,7 @@ async def user(m:UserMessage):
     try:
         if m.msg =="/ai" and m.uid ==x.env.MY:
             await _ai(m)
+            return True
 
         if await help_reply(m):
             return True
@@ -70,41 +71,27 @@ async def _hot(m):
         day = 7
     elif "30" in m.msg:
         day = 30
-        
+
     await show.build_group_rank_html(m, day)
 
 async def _drop(m, gs):
-    reply = tool.kill_records_html(gs['records'])
-    await m.ep.reply(reply, "Html")
+    await show.build_defender_records_html(m, gs['records'])
 
 async def _test(m: GroupMessage, gs):
     if m.sid != x.env.MY:
         return
-    
-    counter = x.sdk.module.get("YunhuMsgCounter")
 
-    # 排行
-    results = []
-    results.append()
-    results.append()
-    results.append(await counter.rank_platform_members("yunhu", days=30, limit=20))
-    results.append(await counter.ranking("members", "yunhu", days=7, limit=10, gid=m.gid))
-
-    # 进退群
-    results.append(await counter.get_enter("yunhu", uid=m.sid, gid=m.gid))   # -> 3
-    results.append(await counter.get_leave("yunhu", uid=m.sid, gid=m.gid))   # -> 1
-    results.append(await counter.member_changes("yunhu", gid=m.gid))
-    results.append(await counter.group_changes("yunhu"))
-
-    for r in results:
-        await m.ep.reply(f"{r}")
-        asyncio.sleep(1)
+    await m.ep.reply(f"Nothing to test. ")
 
 async def _no_command(m):
     await m.ep.reply("Use Murexide Instead. 第三方云湖过于强大，所以本指令已删除，感谢理解。")
 
-async def link(m, msg, must_show= True):
-    links = await tool.pick_links(msg)
+async def link(m, msg, must_show= True, get_all= False):
+    if get_all:
+        links = await tool.pick_links(msg)
+    else:
+        links = await tool.find_links(msg)
+
     if must_show and (not links): 
         links = await tool.pick_links(await _all_content(m))
     await show.show_links(m, links, must_show)
