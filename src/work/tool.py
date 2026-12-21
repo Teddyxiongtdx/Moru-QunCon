@@ -5,8 +5,12 @@ from .ai import ai
 # --------------------------------
 # Link Tools. --------------------
 
-async def check_link(link):
+# Check Link.
+async def check_link(link, recheck= True):
     if not is_yunhu_link(link):
+        if recheck and not x.REM['link_match'].match(link):
+            return None
+        
         result = await ai.check_link_safe(link)
         return {2: "outer", 1: "unknown", 0: "warn"}.get(result, "unknown")
 
@@ -19,26 +23,28 @@ async def check_link(link):
     
     return "default"
 
+# [Pick]() and its tools.
 async def pick_links(msg):
     links = []
-
-    async def match(mode):
-        matches = x.REM[mode].findall(msg)
-        for link in matches:
-            if link and link.strip():
-                result = await check_link(link)
-                links.append((link.strip(), result))
-
     if "](" in msg and ")" in msg:
-        await match("md_link")
+        await _match_link("md_link", msg, links)
     if "href" in msg or "data-url" in msg:
-        await match("html_link")
-
+        await _match_link("html_link", msg, links)
     return links
 
+async def _match_link(mode, msg, links):
+    matches = x.REM[mode].findall(msg)
+    for link in matches:
+        if not (link and link.strip()):
+            continue
+        result = await check_link(link)
+        if result:
+            links.append((link.strip(), result))
+
+# find:// and its tools.
 async def find_links(msg):
     return [
-        (link.strip(), await check_link(link)) 
+        (link.strip(), await check_link(link, recheck= False)) 
         for link in _find_allink(msg)
     ]
 
@@ -48,13 +54,17 @@ def has_external_link(msg):
         for link in _find_allink(msg)
     )
 
-
 def _find_allink(msg):
     for m in x.REM['link_match'].finditer(msg):
         yield m.group()
 
+# Link check tools.
 def is_yunhu_link(link):
-    yunhu_link = ("yunhu://", ".yhchat.com", ".jwznb.com", "erisdev.com", "yyyyt.com", "qianlinjiaxi.qzz.io")
+    yunhu_link = (
+        "yunhu://", ".yhchat.com", ".jwznb.com", 
+        "erisdev.com", "yyyyt.com", "qianlinjiaxi.qzz.io", 
+        "github.com", "github.io"
+    )
     return True if any(ad in link for ad in yunhu_link) else False
 
 def have_sdk_ad(msg):

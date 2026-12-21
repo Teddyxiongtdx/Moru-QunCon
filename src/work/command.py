@@ -88,9 +88,9 @@ async def _no_command(m):
 
 async def link(m, msg, must_show= True, get_all= False):
     if get_all:
-        links = await tool.pick_links(msg)
-    else:
         links = await tool.find_links(msg)
+    else:
+        links = await tool.pick_links(msg)
 
     if must_show and (not links): 
         links = await tool.pick_links(await _all_content(m))
@@ -178,10 +178,10 @@ async def help(m):
 
 async def _help(m):
     await m.ep.reply(
-        "/report 获取撤回记录"
-        "/ban 禁言 /kick 踢 /unban 解禁"
-        "/link 全部链接检查"
-        "/see 隐藏链接检查"
+        "/report 获取撤回记录\n"
+        "/ban 禁言 /kick 踢 /unban 解禁\n"
+        "/link 全部链接检查\n"
+        "/see 隐藏链接检查\n"
         "/hot 查看群热度"
     )
 

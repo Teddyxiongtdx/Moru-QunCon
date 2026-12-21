@@ -12,8 +12,8 @@ import base64
 # Root Defender. -----------------
 
 async def root(m, method, gs, ss):
-    gs_defender  = gs['setting']['defender']
-    ss_credit  = ss['credit']
+    gs_defender = gs['setting']['defender']
+    ss_credit = ss['credit']
 
     try:
         if method =="user":
@@ -29,12 +29,12 @@ async def root(m, method, gs, ss):
         }
 
         repeat = _repeat(info['records'], m)
-        ban = len(repeat) >= 4 and info['deal']['dlt_hard']
-        erase = e.level == 2 or not info['deal']['dlt_warn'] or len(repeat) >= 2
+        ban = len(repeat) >=4 and info['deal']['dlt_hard']
+        erase = e.level ==2 or not info['deal']['dlt_warn'] or len(repeat) >=2
 
         if ban:
             await _ban(m)
-        await _erase(m, erase=erase, **info)
+        await _erase(m, erase= erase, **info)
 
         return False
 
@@ -113,7 +113,7 @@ async def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
                     raise Hate("<Word> 违禁词", level= 1, detail= {'word': p})
             # In reality, showing the banned word directly may let user escape it too easily.
             # And when user asks for help, admin can tell him the word by using setting permission.
-            await _detect_ai(m, gs)
+            ap = await _detect_ai(m, gs)
     
     # Second, let's check frequent.
     histories = _detect_frequent(m)
@@ -121,7 +121,7 @@ async def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
     if gs['scam']:   # s-scam(lost money)
         scam_g = histories['s']['sames']
         if len(scam_g)>=3 and credit<20:         # >=3 within this group
-            _detect_scam_content()
+            _detect_scam_content(m, credit, scam_g, ap)
 
     if gs['spam']:   # g-spam(so much msg)
         sames, diffs = histories['g']['sames'], histories['g']['diffs']
@@ -160,15 +160,16 @@ async def _detect_ai(m:GroupMessage, gs):
     else:
         ai_points[m.sid] = [result, 1]     # Different category: change category.
 
-    if point <3:
-        return
-    safe, label = {
-        2: ("pron", "色情"),
-        3: ("abuse", "骂人"),
-        4: ("sense", "敏感"),
-    }.get(cate, ("safe", ""))
-    if safe !="safe" and gs.get(safe):
-        raise Hate(f"<Ai> {label}", level=1)
+    if point >=3:
+        safe, label = {
+            2: ("pron", "色情"),
+            3: ("abuse", "骂人"),
+            4: ("sense", "敏感"),
+        }.get(cate, ("safe", ""))
+        if safe !="safe" and gs.get(safe):
+            raise Hate(f"<Ai> {label}", level=1)
+
+    return result
 
 
 def _detect_frequent(m:GroupMessage):
@@ -203,7 +204,7 @@ def _detect_frequent(m:GroupMessage):
     return histories
 
 
-def _detect_scam_content(m:GroupMessage, gs, credit, x:Context= x):
+def _detect_scam_content(m:GroupMessage, credit, groups, ap, x:Context= x):
     # To judge on different diversity, you can use the warning score.
     warn = 0
 
@@ -216,8 +217,10 @@ def _detect_scam_content(m:GroupMessage, gs, credit, x:Context= x):
     if m.type in "text":
         if x.REM['defender_drive_search'].search(m.mcomsg):
             warn += 17
-        elif tool.has_external_link(m.mcomsg):
+        if tool.has_external_link(m.mcomsg):
             warn += 14
+        if ap ==1:
+            warn += 9
 
     # Diversity 3: Image
     # elif msgx["mode"] in 'image':
@@ -230,9 +233,15 @@ def _detect_scam_content(m:GroupMessage, gs, credit, x:Context= x):
     if warn >15:
         raise Hate("[Special] 诈骗", level= 2 if warn >20 else 1)
 
-    # reply = c.replies.admin['repeat'].format(sid=msgx['sid'], msg=msg, warn=warn, gs=gs, sayer=msgx['sayer'], count=len(gs))
-    # buttons = {'buttons':[[{'text':'dlt',"actionType":2,'value':f'> 抹杀 {m.sid}\n{"\n".join(gid for gid,_ in gs)}'}]]}
-    # await c.to.sends(reply, admingroups, "html", data=buttons)
+    buttons = [[
+        {'text': "uid",  'actionType': 2, 'value': m.sid},
+        {'text': "gids", 'actionType': 2, 'value': f"{groups}"},
+    ]]
+    x.yh.Send.To("group", x.env.SAFEGROUPS).Html(
+        "<detail><summary>不熟人员之群发，请管理员审核</summary>"
+        f"发送人：{m.same}({m.sid})<br>涉及群：{groups}<br>内容：{m.mcomsg}<br>系统打分：{warn}<br><br>"
+        "（暂未自动拉黑；打分大于15则很可疑；可在控制台撤回其消息（指令：/key））</detail>"
+    ).Buttons(buttons)
 
 
 def _detect_spam_content(msg):
@@ -254,13 +263,11 @@ def _detect_spam_content(msg):
         med = sorted(counts)[len(counts)//2]
         if med<=5:
             return 2
-    
-    return 0
 
+    return 0
 
 def _repeat(records, m):
     return [r for r in records if r['time'] >m.time -15 and r['sid'] ==m.sid]
-
 
 # --------------------------------
 # Erase and Punish. --------------
