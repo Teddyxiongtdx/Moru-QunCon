@@ -81,7 +81,7 @@ async def _test(m: GroupMessage, gs):
     if m.sid != x.env.MY:
         return
 
-    await m.ep.reply(f"Nothing to test. ")
+    await m.ep.reply(f"{gs}")
 
 async def _no_command(m):
     await m.ep.reply("Use Murexide Instead. 第三方云湖过于强大，所以本指令已删除，感谢理解。")

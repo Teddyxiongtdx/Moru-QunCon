@@ -110,11 +110,17 @@ class Ai:
         else:
             raw = text[:40]
 
-        return await self._cached_check(
+        result = await self._cached_check(
             self._cache_content,
             raw,
             lambda: self._classify(CONTENT_PROMPT, raw, "default", "type"),
             default= 0,
         )
+        
+        # Testing code, remove in formal version.
+        if result !=0:
+            x.yh.Send.To("user", x.env.MY).Text(f"{raw} -> {result}")
+
+        return result
 
 ai = Ai()

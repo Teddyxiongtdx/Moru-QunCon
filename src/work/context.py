@@ -31,8 +31,8 @@ class Env:
         self.DIR = DIR                   # src/
         self.WEB_DIR = DIR / "web"       # src/web/
         self.PRO_DIR = DIR / "prompts"   # src/prompts/
-        self.VERSION    = "0.0.0"
-        self.VERSIONS   = ["0.0.0"]
+        self.VERSION    = "0.0.1"
+        self.VERSIONS   = ["0.0.1"]
         self.MY         = "7384288"
         self.MYGROUP    = "911529425"
         self.SAFEGROUPS = configs.get("bot_admingroup", ["934215405","867108240"])
@@ -178,6 +178,8 @@ x = Context()
 @dataclass
 class GroupMessage:
     ep:       Event
+    gs:       dict
+    ss:       dict
     gid:      str
     sid:      str
     same:     str
@@ -193,10 +195,16 @@ class GroupMessage:
     parent:   str
     parentid: str
     textual:  bool
+    safe:     int
+    credit:   int
 
     @classmethod
-    def load(cls, ep:Event):
+    async def load(cls, ep:Event, get_gs, get_us):
         raw = ep.get_raw()['event']
+        gid = ep.get_group_id()
+        sid = ep.get_user_id()
+        gs = await get_gs(gid)
+        ss = await get_us(sid)
 
         ttype = raw['message']['contentType']
         mco = raw['message'].get('content', {})
@@ -205,10 +213,21 @@ class GroupMessage:
         else:
             msg = mco.get('text', "")
 
+        credit = ss['credit']
+        rules = [
+            (sid in gs['userV'] or (credit > 20 and gs['cloudV']),  10),
+            (sid in gs['userF'],                                     0),
+            (credit < 0 and gs['cloudF'],                           -1),
+            (sid in gs['userS'] or (credit > 20 and gs['cloudS']),   5),
+        ]
+        safe = next((v for cond, v in rules if cond), 1)
+
         return cls(
             ep=       ep,
-            gid=      ep.get_group_id(),
-            sid=      ep.get_user_id(),
+            gs=       gs,
+            ss=       ss,
+            gid=      gid,
+            sid=      sid,
             same=     ep.get_user_nickname() or "无名用户",
             super=    raw['sender'].get('senderUserLevel', ""),
             sava=     raw['sender'].get('senderAvatarUrl', ""),
@@ -222,6 +241,8 @@ class GroupMessage:
             parent=   mco.get('parent', ""),
             parentid= raw['message'].get('commandId', 0),
             textual=  ttype in ('text', 'markdown', 'html', 'post', 'form'),
+            safe=     safe,
+            credit=   credit
         )
 
 @dataclass

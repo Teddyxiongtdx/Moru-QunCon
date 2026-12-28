@@ -33,22 +33,20 @@ async def fundo_notice_setting(ep:Event):
 
 @message.on_group_message()
 async def fundo_normal_group_response(ep:Event):
-    m = GroupMessage.load(ep)
-    gs = await setting.get_gs(m.gid)
-    ss = await setting.get_us(m.sid)
+    m = GroupMessage.load(ep, setting.get_gs, setting.get_us)
 
     # Check: Sender.
-    safe = await defender.root(m, "user", gs, ss)
+    safe = await defender.root(m, "user", m.gs, m.ss)
     if safe ==False:
         return
 
     # Command: Group.
-    if await command.group(m, gs):
+    if await command.group(m, m.gs):
         return 
 
     # Check: Content.
     if safe ==None:
-        safe = await defender.root(m, "msg", gs, ss)
+        safe = await defender.root(m, "msg", m.gs, m.ss)
         if safe ==False:
             return
 
@@ -56,12 +54,12 @@ async def fundo_normal_group_response(ep:Event):
     await command.link(m, m.msg, must_show= False)
 
     # Final Process.
-    if gs['lead'] !=m.sid and m.super =="owner":
-        gs['lead'] = m.sid
-    x.logger.info(f"{m.sid}.credit: {ss['credit']}")
-    await setting.us_update(ss, m)
+    if m.gs['lead'] !=m.sid and m.super =="owner":
+        m.gs['lead'] = m.sid
+    x.logger.info(f"{m.sid}.credit: {m.ss['credit']}")
+    await setting.us_update(m.ss, m)
     
-    await show.group_boards(m, gs['setting']['information']['boards'])
+    await show.group_boards(m, m.gs['setting']['information']['boards'])
 
 @message.on_private_message()
 async def fundo_private_response(ep:Event):

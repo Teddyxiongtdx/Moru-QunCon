@@ -6,10 +6,9 @@ import asyncio
 # --------------------------------
 # Param loader. ------------------
 
-def load_this(thing, alter= None):
-    if alter:
-        if thing ==alter[0]:
-            return alter[1]
+def alter(thing, before, after):
+    if thing ==before:
+        return after
     return thing
 
 def load_line(text:str, default= None, column:int= 2):
@@ -96,42 +95,51 @@ def _setting(s= None, version= "", x:Context= x):
         'version': version,
         'information': {
             'boards':   load_line(x.pick(s,('11','value'),"")),
-            'welcomes': load_line(x.pick(s,('12','value'),"欢迎{uid}进群")),
             'leaves':   load_line(x.pick(s,('13','value'),"送行{uid}退群")),
-            'judges':   load_this(x.pick(s,('14','selectStatus'),[False,False,False])),
+            'welcomes': load_line(x.pick(s,('12','value'),"欢迎{uid}进群")),
             'deal': {
-                're_group': load_this(
+                're_user': load_line(x.pick(s,('52','value'),""), default= [], column= 3),
+                're_group': alter(
                     load_line(
                         x.pick(s,('51','value'),""), 
-                        default= [("由于违反群规/群配置，此消息已经被拦截。{why}", "text")]
+                        default= [("由于违反群规/群配置，此消息已经被拦截。{why}", "Text")]
                     ),
-                    alter= ([("/无提示", "text")], [])
+                    before= [("/无提示", "Text")], after= []
                 ), 
-                're_user': load_line(x.pick(s,('52','value'),""), default= [], column= 3),
-                'dlt_warn': load_this(x.pick(s,('s1','value'),0) in (-1,0,1)),
-                'dlt_hard': load_this(x.pick(s,('s1','value'),0) in (-1,0,2)),
+                'dlt_warn': x.pick(s,('s1','value'),0) in (-1,0,1),
+                'dlt_hard': x.pick(s,('s1','value'),0) in (-1,0,2),
+            },
+            'judges': {
+                'date':   x.pick(s,('14.3','value'),False),
+                'black':  x.pick(s,('14.1','value'),True),
+                'avator': x.pick(s,('14.2','value'),False),
+                'answer': load_line(x.pick(s,('u1','value'),""), default= [], column= 3)
             },
         },
         'defender': {
-            'userV':    load_this(x.pick(s,('21.1','value'),"")),
-            'userS':    load_this(x.pick(s,('21.2','value'),"")),
-            'userF':    load_this(x.pick(s,('21.3','value'),"")),
-            'cloudS':   load_this(x.pick(s,('s2','selectIndex'),0) in (-1,0,2)),
-            'cloudF':   load_this(x.pick(s,('s2','selectIndex'),0) in (-1,0,1)),
-            'Mad':      load_this(x.pick(s,('22.1','selectStatus'),(True,False,False))[0]),
-            'Gad':      load_this(x.pick(s,('22.1','selectStatus'),(True,False,False))[1]),
-            'Sad':      load_this(x.pick(s,('22.1','selectStatus'),(True,False,False))[2]),
-            'scam':     load_this(x.pick(s,('22.2','selectStatus'),(True,False,False))[0]),
-            'spam':     load_this(x.pick(s,('22.2','selectStatus'),(True,False,False))[1]),
-            'pron':     load_this(x.pick(s,('22.2','selectStatus'),(True,False,False))[2]),
-            'abuse':    load_this(x.pick(s,('22.4','selectStatus'),(True,True,True))[0]),
-            'sense':    load_this(x.pick(s,('22.4','selectStatus'),(True,True,True))[1]),
-            'troll':    load_this(x.pick(s,('22.4','selectStatus'),(True,True,True))[2]),
-            'wordV':    load_zzwd(x.pick(s,('23.1','value'),"")),
-            'wordF':    load_zzwd(x.pick(s,('23.2','value'),"")),
-            'aiprompt': load_this(x.pick(s,('23.3','value'),"")),
+            'cloudV': x.pick(s,('21.5','selectIndex'),0) in (-1,1),
+            'cloudS': x.pick(s,('21.5','selectIndex'),0) in (-1,0),
+            'cloudF': x.pick(s,('21.4','selectIndex'),0) in (-1,0),
+            'userV': x.pick(s,('21.1','value'),""),
+            'userS': x.pick(s,('21.2','value'),""),
+            'userF': x.pick(s,('21.3','value'),""),
+            'Mad': x.pick(s,('22.1','selectStatus'),(True,False,False))[0],
+            'Gad': x.pick(s,('22.1','selectStatus'),(True,False,False))[1],
+            'Sad': x.pick(s,('22.1','selectStatus'),(True,False,False))[2],
+            'wordV': load_zzwd(x.pick(s,('22.3','value'),"")),
+            'wordF': load_zzwd(x.pick(s,('22.2','value'),"")),
+            '刷屏炸群': x.pick(s,('23.2','value'),True),
+            '骚扰诈骗': x.pick(s,('23.1','value'),True),
+            '制造恐慌': x.pick(s,('23.3','selectStatus'),[False]*5)[0], 
+            '挑动对立': x.pick(s,('23.3','selectStatus'),[False]*5)[1],
+            '人身攻击': x.pick(s,('23.3','selectStatus'),[False]*5)[2],
+            '色情图片': x.pick(s,('23.3','selectStatus'),[False]*5)[3],
+            '敏感言论': x.pick(s,('23.3','selectStatus'),[False]*5)[4],
+            'aiprompt': x.pick(s,('23.4','value'),""),
         },
-        'switch': {},
+        'switch': {
+            'job1': not(x.pick(s,('s3','selectStatus'),[False]*5)[0]),
+        },
         'about': {
             'timestamp': x.time.time(),
             'count': 1,

@@ -13,13 +13,12 @@ import base64
 
 async def root(m, method, gs, ss):
     gs_defender = gs['setting']['defender']
-    ss_credit = ss['credit']
 
     try:
         if method =="user":
-            return _detect_user_risk(m, gs_defender, ss_credit)
+            return _quick_detect(m, gs_defender)
         else:
-            return await _detect_content_risk(m, gs_defender, ss_credit)
+            return await _slow_detect(m, gs_defender)
 
     except Hate as e:
         info = {
@@ -66,9 +65,9 @@ async def _erase(m:GroupMessage,  *, e, deal, records, erase= True):
 # --------------------------------
 # Risk Detection. ----------------
 
-def _detect_user_risk(m:GroupMessage, gs, credit, x:Context= x):
+def _quick_detect(m:GroupMessage, gs, x:Context= x):
     # Group-V-user should be passed first.
-    if m.sid in gs['userV']:
+    if m.safe ==10:
         return True
 
     # And let's detect the ad content.
@@ -84,49 +83,57 @@ def _detect_user_risk(m:GroupMessage, gs, credit, x:Context= x):
         elif gs['Sad'] and tool.have_alley_link(msg):
             raise Hate("[AD] 本群不允许社区宣传")
 
-    # Then S-user can be passed.
-    if m.sid in gs['userS']:
-        return True
-    if credit >20 and gs['cloudS']:
-        return True
-
     # And F-user should be blocked
-    if m.sid in gs['userF']:
+    if m.safe ==0:
         raise Hate("[Isolate] 用户被本群隔离")
-    if credit <0 and gs['cloudF']:
+    if m.safe ==-1:
         raise Hate("<Yunhu-Core> 用户被云湖核心统一隔离")
 
 
-async def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
-    # First, let's check content.
+async def _slow_detect(m:GroupMessage, gs, x:Context= x):
     if m.textual:
-        # word detect
-        if  any(w in m.mcomsg            for w in gs['wordV']['wd']) or \
-            any(x.re.search(p, m.mcomsg) for p in gs['wordV']['zz']):
-            pass
-        else:
-            for w in gs['wordF']['wd']:
-                if w in m.mcomsg:
-                    raise Hate("<Word> 违禁词", level= 1, detail= {'word': w})
-            for p in gs['wordF']['zz']:
-                if x.re.search(p, m.mcomsg):
-                    raise Hate("<Word> 违禁词", level= 1, detail= {'word': p})
-            # In reality, showing the banned word directly may let user escape it too easily.
-            # And when user asks for help, admin can tell him the word by using setting permission.
-
+        if m.safe ==5 or not _detect_content(m, gs):
+            # Ai detect
+            # Safe level 介入
             ap = await ai.check_content(m.mcomsg, m.parent)
-            # Testing code, remove in formal version.
-            if ap !=0:
-                x.yh.Send.To("user", x.env.MY).Text(f"{m.gid}: {m.mcomsg} -> {ap}")
+            
             _detect_by_ai_score(m, gs, ap)
-    
+
+
+    # Pass S-user.
+    if m.safe ==5:
+        return True
+
+    _detect_history(m, gs, ap)
+
+# --------------------------------
+# Related Detect Function. -------
+
+async def _detect_content(m:GroupMessage, gs, x:Context= x):
+    # Pass V-word
+    if  any(w in m.mcomsg            for w in gs['wordV']['wd']) or \
+        any(x.re.search(p, m.mcomsg) for p in gs['wordV']['zz']):
+        return True
+
+    # Stop F-word    
+    for w in gs['wordF']['wd']:
+        if w in m.mcomsg:
+            raise Hate("<Word> 违禁词", level= 1, detail= {'word': w})
+    for p in gs['wordF']['zz']:
+        if x.re.search(p, m.mcomsg):
+            raise Hate("<Word> 违禁词", level= 1, detail= {'word': p})
+    # In reality, showing the banned word directly may let user escape it too easily.
+    # And when user asks for help, admin can tell him the word by using setting permission.
+
+
+def _detect_history(m:GroupMessage, gs, ap, x:Context= x):
     # Second, let's check frequent.
     histories = _detect_frequent(m)
 
     if gs['scam']:   # s-scam(lost money)
         scam_g = histories['s']['sames']
-        if len(scam_g)>=3 and credit<20:         # >=3 within this group
-            _detect_scam_content(m, credit, scam_g, ap)
+        if len(scam_g) >=3 and m.safe <=1:         # >=3 within this group
+            _detect_scam_content(m, scam_g, ap)
 
     if gs['spam']:   # g-spam(so much msg)
         sames, diffs = histories['g']['sames'], histories['g']['diffs']
@@ -137,10 +144,6 @@ async def _detect_content_risk(m:GroupMessage, gs, credit, x:Context= x):
 
         if m.textual:
             _detect_spam_content(m.msg)
-
-
-# --------------------------------
-# Related Detect Function. -------
 
 def _detect_by_ai_score(m:GroupMessage, gs, ap):
     score_data = x.pick(x.Temp, ('ai_point', m.gid)) or {}
@@ -200,12 +203,12 @@ def _detect_frequent(m:GroupMessage):
     return histories
 
 
-def _detect_scam_content(m:GroupMessage, credit, groups, ap, x:Context= x):
+def _detect_scam_content(m:GroupMessage, groups, ap, x:Context= x):
     # To judge on different diversity, you can use the warning score.
     warn = 0
 
     # Diversity 1: User Credit
-    warn += 14 if credit<0 else 0
+    warn += 14 if m.safe ==-1 else 0
     warn += 3 if m.same ==f"用户{m.sid}" else 0
     warn += 3 if "defalut-avatars" in m.sava else 0 
 
