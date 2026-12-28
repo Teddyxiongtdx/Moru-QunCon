@@ -14,6 +14,7 @@ import html
 import random
 import secrets
 import base64
+import xxhash
 import aiofiles
 from pathlib import Path
 from datetime import datetime, timedelta
@@ -197,6 +198,7 @@ class GroupMessage:
     textual:  bool
     safe:     int
     credit:   int
+    msgcode:  int
 
     @classmethod
     async def load(cls, ep:Event, get_gs, get_us):
@@ -222,6 +224,9 @@ class GroupMessage:
         ]
         safe = next((v for cond, v in rules if cond), 1)
 
+        mcomsg = msg or str(mco)
+        msgcode = xxhash.xxh3_64_intdigest(mcomsg.encode())
+
         return cls(
             ep=       ep,
             gs=       gs,
@@ -233,7 +238,7 @@ class GroupMessage:
             sava=     raw['sender'].get('senderAvatarUrl', ""),
             mco=      mco,
             msg=      msg,
-            mcomsg=   msg or str(mco),
+            mcomsg=   mcomsg,
             msgid=    raw['message']['msgId'],
             type=     ttype,
             time=     raw['message']['sendTime']/1000,
@@ -242,7 +247,8 @@ class GroupMessage:
             parentid= raw['message'].get('commandId', 0),
             textual=  ttype in ('text', 'markdown', 'html', 'post', 'form'),
             safe=     safe,
-            credit=   credit
+            credit=   credit,
+            msgcode=  msgcode
         )
 
 @dataclass

@@ -3,10 +3,8 @@ from .context import x, Context, Event, GroupMessage
 from .ai import ai
 from . import tool, turn
 import asyncio
-import zlib
 from collections import deque
 from rapidfuzz import fuzz
-import base64
 
 # --------------------------------
 # Root Defender. -----------------
@@ -73,13 +71,10 @@ def _quick_detect(m:GroupMessage, gs, x:Context= x):
     # And let's detect the ad content.
     if m.textual:
         msg = m.mcomsg.replace(r"\/", "/")   # prevent escape
-
         if   gs['Mad'] and tool.have_sdk_ad(msg):
             raise Hate("[AD] 发现变现广告")
-        
         elif gs['Gad'] and tool.have_group_link(msg):
             raise Hate("[AD] 本群不允许群宣传")
-        
         elif gs['Sad'] and tool.have_alley_link(msg):
             raise Hate("[AD] 本群不允许社区宣传")
 
@@ -91,24 +86,22 @@ def _quick_detect(m:GroupMessage, gs, x:Context= x):
 
 
 async def _slow_detect(m:GroupMessage, gs, x:Context= x):
+    # Detect Text
     if m.textual:
         if m.safe ==5 or not _detect_content(m, gs):
-            # Ai detect
-            # Safe level 介入
-            ap = await ai.check_content(m.mcomsg, m.parent)
-            
-            _detect_by_ai_score(m, gs, ap)
-
+            await _detect_content_by_ai(m, gs)
 
     # Pass S-user.
     if m.safe ==5:
         return True
 
-    _detect_history(m, gs, ap)
+    # Detect History
+    # _detect_history(m, gs, ai_point)
 
 # --------------------------------
 # Related Detect Function. -------
 
+# Content.
 async def _detect_content(m:GroupMessage, gs, x:Context= x):
     # Pass V-word
     if  any(w in m.mcomsg            for w in gs['wordV']['wd']) or \
@@ -122,58 +115,75 @@ async def _detect_content(m:GroupMessage, gs, x:Context= x):
     for p in gs['wordF']['zz']:
         if x.re.search(p, m.mcomsg):
             raise Hate("<Word> 违禁词", level= 1, detail= {'word': p})
-    # In reality, showing the banned word directly may let user escape it too easily.
-    # And when user asks for help, admin can tell him the word by using setting permission.
 
 
+async def _detect_content_by_ai(m:GroupMessage, gs, x:Context= x):
+    ai_point = 0
+
+    score_data = x.pick(x.Temp, ('ai_point', m.gid)) or {}
+    if len(score_data) ==0:
+        x.put(x.Temp, ('ai_point', m.gid), score_data)
+    cate, score = score_data.get(m.sid, [0, 0])
+
+    # 1. Ai pass word
+    if False:
+        return
+
+    # 2. Ai prompt alter
+    mode, limit = 0, 2
+    if m.credit >50:
+        mode, limit = 1, 4   # open
+    elif m.safe <=1 or score >0:
+        mode, limit = -1, 1  # strict
+
+    # 3. Ai check
+    ai_point = await ai.check_content(m.mcomsg, m.parent, mode, m.msgcode)
+
+    # 4. Calculate new cate and point
+    if ai_point ==0:
+        if score >0:
+            score_data[m.sid] = [cate, score -1]        # Safe content: fall back.
+    elif ai_point == cate or cate == 0:
+        score_data[m.sid] = [ai_point, score +1]      # Unsafe content: rise up.
+    else:
+        score_data[m.sid] = [ai_point, 1]         # Different category: change category.
+
+    # 5. Raise
+    if score >=limit:
+        label = {
+            23: "制造恐慌",
+            24: "挑动对立",
+            25: "人身攻击",
+            32: "色情图片",
+            34: "敏感言论",
+        }.get(cate)
+        if label and gs.get(label):
+            raise Hate(f"<Ai> {label}", level=1)
+
+
+# History.
 def _detect_history(m:GroupMessage, gs, ap, x:Context= x):
     # Second, let's check frequent.
     histories = _detect_frequent(m)
 
-    if gs['scam']:   # s-scam(lost money)
+    if gs['骚扰诈骗']:
         scam_g = histories['s']['sames']
         if len(scam_g) >=3 and m.safe <=1:         # >=3 within this group
             _detect_scam_content(m, scam_g, ap)
 
-    if gs['spam']:   # g-spam(so much msg)
+    if gs['刷屏炸群']:
         sames, diffs = histories['g']['sames'], histories['g']['diffs']
-        if   len(sames) >=6 or len(diffs) >=6:   # >=6 within this msg
+        if   len(sames) >=6 or len(diffs) >=6:     # >=6 within this msg
             raise Hate("[Special] 刷屏")
-        elif len(sames) >=4 or len(diffs) >=4:   # >=4 within this msg
+        elif len(sames) >=4 or len(diffs) >=4:     # >=4 within this msg
             raise Hate("[Special] 疑似刷屏", level= 1)
 
         if m.textual:
             _detect_spam_content(m.msg)
 
-def _detect_by_ai_score(m:GroupMessage, gs, ap):
-    score_data = x.pick(x.Temp, ('ai_point', m.gid)) or {}
-    if len(score_data) ==0:
-        x.put(x.Temp, ('ai_point', m.gid), score_data)
-    
-    cate, score = score_data.get(m.sid, [0, 0])
-
-    # Calculate new cate and point
-    if ap ==0:
-        if score >0:
-            score_data[m.sid] = [cate, score -1]  # Safe content: fall back.
-    elif ap == cate or cate == 0:
-        score_data[m.sid] = [ap, score +1]      # Unsafe content: rise up.
-    else:
-        score_data[m.sid] = [ap, 1]         # Different category: change category.
-
-    if score >=3:
-        safe, label = {
-            2: ("pron",  "色情"),
-            3: ("abuse", "骂人"),
-            4: ("sense", "敏感"),
-        }.get(cate, ("safe", ""))
-        if safe !="safe" and gs.get(safe):
-            raise Hate(f"<Ai> {label}", level=1)
-
 
 def _detect_frequent(m:GroupMessage):
     # Prepare data.
-    msgcode = zlib.adler32(m.mcomsg.encode())
     histories = {
         'g': {'sames': set(), 'diffs': set()}, # g-spam(so much msg)
         's': {'sames': set(), 'diffs': set()}, # s-scam(lost money)
@@ -187,7 +197,7 @@ def _detect_frequent(m:GroupMessage):
             x.put(x.Temp, ('history', key), history)
 
         # Update the backup data
-        history.append((msgcode, m.sid, m.gid, m.time, m.msgid))
+        history.append((m.msgcode, m.sid, m.gid, m.time, m.msgid))
 
         # Prepare data for scam or spam detect
         histories[kind]['all'] = history
@@ -195,7 +205,7 @@ def _detect_frequent(m:GroupMessage):
             if ht <= m.time -ts:                             # 1: time window
                 break                                        
             if (hs ==m.sid) if kind =='g' else (hg !=m.gid): # 2: match id
-                if hc ==msgcode:                             # 3: same msg
+                if hc ==m.msgcode:                             # 3: same msg
                     histories[kind]['sames'].add(hi if kind =='g' else m.gid)
                 if ht >m.time -td:                           # 3: not same msg & tight time window
                     histories[kind]['diffs'].add(hi)

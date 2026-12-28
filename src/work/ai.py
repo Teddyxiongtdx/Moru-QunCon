@@ -104,7 +104,7 @@ class Ai:
             default= 1,
         )
 
-    async def check_content(self, text:str, parent:str):
+    async def check_content(self, text:str, parent:str, mode:int, msgcode:int):
         if parent:
             raw = f"> Reply Bot: {parent[:40]}\n---\n{text[:40]}"
         else:
@@ -116,7 +116,7 @@ class Ai:
             lambda: self._classify(CONTENT_PROMPT, raw, "default", "type"),
             default= 0,
         )
-        
+
         # Testing code, remove in formal version.
         if result !=0:
             x.yh.Send.To("user", x.env.MY).Text(f"{raw} -> {result}")
