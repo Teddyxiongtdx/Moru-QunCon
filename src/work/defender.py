@@ -102,10 +102,11 @@ async def _slow_detect(m:GroupMessage, gsd):
     # Detect History
     _detect_history(m, gsd)
 
-# --------------------------------
-# Related Detect Function. -------
+    # Se Picture Detect
 
-# Content.
+# --------------------------------
+# Content Detection. -------------
+
 async def _detect_content(m:GroupMessage, gsd, x:Context= x):
     # Pass V-word
     if  any(w in m.mcomsg            for w in gsd['wordV']['wd']) or \
@@ -122,51 +123,52 @@ async def _detect_content(m:GroupMessage, gsd, x:Context= x):
 
 
 async def _detect_content_by_ai(m:GroupMessage, gsd, x:Context= x):
-    ai_point = 0
+    ai_cate = 0
 
     score_data = x.pick(x.Temp, ('ai_point', m.gid)) or {}
     if len(score_data) ==0:
         x.put(x.Temp, ('ai_point', m.gid), score_data)
-    cate, score = score_data.get(m.sid, [0, 0])
+    cate, score = score_data.get(m.sid, 0)
 
     # 1. Ai pass word
     if False:
         return
 
     # 2. Ai prompt alter
-    mode, limit = 0, 2
+    mode, limit = 0, 1
     if m.credit >50:
-        mode, limit = 1, 4   # open
+        mode, limit = 1, 2   # open
     elif m.trust <=1 or score >0:
         mode, limit = -1, 1  # strict
 
     # 3. Ai check
-    ai_point = await ai.check_content(m.mcomsg, m.parent, mode, m.msgcode)
-    m.aicheck = ai_point
+    ai_cate = await ai.check_content(m.mcomsg, m.parent, mode, m.msgcode)
+    m.aicheck = ai_cate
 
     # 4. Calculate new cate and point
-    if ai_point ==0:
+    if ai_cate ==0:
         if score >0:
-            score_data[m.sid] = [cate, score -1]        # Safe content: fall back.
-    elif ai_point == cate or cate == 0:
-        score_data[m.sid] = [ai_point, score +1]      # Unsafe content: rise up.
+            score_data[m.sid] = score -1   # Safe content: fall back.
+    elif ai_cate == cate or cate == 0:
+        score_data[m.sid] = score +1     # Unsafe content: rise up.
     else:
-        score_data[m.sid] = [ai_point, 1]         # Different category: change category.
+        score_data[m.sid] = 1        # Different category: change category.
 
     # 5. Raise
     if score >=limit:
         label = {
-            23: "制造恐慌",
-            24: "挑动对立",
-            25: "人身攻击",
-            32: "色情图片",
-            34: "敏感言论",
-        }.get(cate)
+            1: "制造恐慌",
+            2: "挑动对立",
+            3: "人身攻击",
+            6: "色情淫污",
+            5: "敏感言论",
+        }.get(ai_cate)
         if label and gsd.get(label):
             raise Hate(f"<Ai> {label}", level=1)
 
+# --------------------------------
+# History Detection. -------------
 
-# History.
 def _detect_history(m:GroupMessage, gsd):
     histories = _detect_frequent(m)
 
@@ -206,7 +208,7 @@ def _detect_frequent(m:GroupMessage):
         # Prepare data for scam or spam detect
         histories[kind]['all'] = history
         for hc, hs, hg, ht, hi in reversed(history):         # Conditions
-            if ht <= m.time -ts:                             # 1: time window
+            if ht <=m.time -ts:                              # 1: time window
                 break                                        
             if (hs ==m.sid) if kind =='g' else (hg !=m.gid): # 2: match id
                 if hc ==m.msgcode:                             # 3: same msg

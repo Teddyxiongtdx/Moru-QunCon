@@ -8,6 +8,9 @@ from typing import Any
 
 LINK_PROMPT    = (x.env.PRO_DIR / "link.txt"   ).read_text(encoding="utf-8")
 CONTENT_PROMPT = (x.env.PRO_DIR / "content.txt").read_text(encoding="utf-8")
+pattern = "should be 0."
+BROAD_CONTENT_PROMPT = CONTENT_PROMPT.replace(pattern, f"{pattern} Double check when result is not 0.")
+STRICT_CONTENT_PROMPT = CONTENT_PROMPT.replace(pattern, f"{pattern} Do not let violations slide.")
 
 # --------------------------------
 # Class. -------------------------
@@ -15,8 +18,9 @@ CONTENT_PROMPT = (x.env.PRO_DIR / "content.txt").read_text(encoding="utf-8")
 class Ai:
     def __init__(self):
         self.AIS: dict[str, AsyncOpenAI] = {}
-        self._cache_link: dict[str, bool] = {}
-        self._cache_content: dict[str, bool] = {}
+        self._cache_link: dict[str, int] = {}
+        self._cache_content: dict[str, int] = {}
+        self._cache_broad_content: dict[str, int] = {}
 
     # --------------------------------
     # First, load model. -------------
@@ -73,11 +77,9 @@ class Ai:
         ]
         result = await self.ask_json(messages, name= name, temperature= 0.1, max_tokens= 50)
         return result.get(field)
+    
 
-    async def _cached_check(self, cache:dict, key:str, call, default:int):
-        if key in cache:
-            return cache[key]
-
+    async def _check(self, call, default= None):
         try:
             result = await call()
         except APITimeoutError:
@@ -90,10 +92,20 @@ class Ai:
 
         if result is None:
             return default
+        else:
+            return result
+
+
+    async def _cached_check(self, cache:dict, key:str, call, default):
+        if key in cache:
+            return cache[key]
+
+        result = await self._check(call, default)
 
         cache[key] = result
         x.logger.info(result)
         return result
+
 
     async def check_link_safe(self, raw:str):
         link = raw.strip().rstrip("/").lower()
@@ -104,23 +116,28 @@ class Ai:
             default= 1,
         )
 
-    async def check_content(self, text:str, parent:str, mode:int, msgcode:int):
+    async def check_content(self, text: str, parent: str, mode: int, msgcode: int) -> int:
+        prompt = {
+            1:  BROAD_CONTENT_PROMPT,
+            -1: STRICT_CONTENT_PROMPT,
+        }.get(mode, CONTENT_PROMPT)
+
+        raw = text[:40]
+        call = lambda: self._classify(prompt, raw, "default", "type")
+        cache = self._cache_broad_content if mode == 1 else self._cache_content
         if parent:
             raw = f"> Reply Bot: {parent[:40]}\n---\n{text[:40]}"
+
+        if parent or mode == -1:
+            result = await self._check(call, default=0)
         else:
-            raw = text[:40]
+            result = await self._cached_check(cache, msgcode, call, default=0)
 
-        result = await self._cached_check(
-            self._cache_content,
-            raw,
-            lambda: self._classify(CONTENT_PROMPT, raw, "default", "type"),
-            default= 0,
-        )
-
-        # Testing code, remove in formal version.
-        if result !=0:
-            x.yh.Send.To("user", x.env.MY).Text(f"{raw} -> {result}")
-
+        self._debug_log(raw, result, mode)
         return result
+
+    def _debug_log(self, raw: str, result: int, mode: int) -> None:
+        if self._debug and result != 0:
+            x.yh.Send.To("user", x.env.MY).Text(f"{raw} -> {result} by {mode}")
 
 ai = Ai()

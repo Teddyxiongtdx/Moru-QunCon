@@ -133,7 +133,7 @@ def _setting(s= None, version= "", x:Context= x):
             '制造恐慌': x.pick(s,('23.3','selectStatus'),[False]*5)[0], 
             '挑动对立': x.pick(s,('23.3','selectStatus'),[False]*5)[1],
             '人身攻击': x.pick(s,('23.3','selectStatus'),[False]*5)[2],
-            '色情图片': x.pick(s,('23.3','selectStatus'),[False]*5)[3],
+            '色情淫污': x.pick(s,('23.3','selectStatus'),[False]*5)[3],
             '敏感言论': x.pick(s,('23.3','selectStatus'),[False]*5)[4],
             'aiprompt': x.pick(s,('23.4','value'),""),
         },
