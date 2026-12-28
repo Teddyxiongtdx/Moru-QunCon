@@ -9,20 +9,24 @@ from rapidfuzz import fuzz
 # --------------------------------
 # Root Defender. -----------------
 
-async def root(m, method, gs, ss):
-    gs_defender = gs['setting']['defender']
+async def root(m, method):
+    gs_defender = m.gs['setting']['defender']
+
+    if m.secure is not None:
+        return m.secure
 
     try:
         if method =="user":
-            return _quick_detect(m, gs_defender)
+            m.secure = _quick_detect(m, gs_defender)
         else:
-            return await _slow_detect(m, gs_defender)
+            m.secure = await _slow_detect(m, gs_defender)
 
     except Hate as e:
+        m.secure = False
         info = {
             'e': e, 
-            'deal': gs['setting']['information']['deal'], 
-            'records': gs['records']
+            'deal': m.gs['setting']['information']['deal'], 
+            'records': m.gs['records']
         }
 
         repeat = _repeat(info['records'], m)
@@ -63,61 +67,61 @@ async def _erase(m:GroupMessage,  *, e, deal, records, erase= True):
 # --------------------------------
 # Risk Detection. ----------------
 
-def _quick_detect(m:GroupMessage, gs, x:Context= x):
+def _quick_detect(m:GroupMessage, gsd):
     # Group-V-user should be passed first.
-    if m.safe ==10:
+    if m.trust ==10:
         return True
 
     # And let's detect the ad content.
     if m.textual:
         msg = m.mcomsg.replace(r"\/", "/")   # prevent escape
-        if   gs['Mad'] and tool.have_sdk_ad(msg):
+        if   gsd['Mad'] and tool.have_sdk_ad(msg):
             raise Hate("[AD] 发现变现广告")
-        elif gs['Gad'] and tool.have_group_link(msg):
+        elif gsd['Gad'] and tool.have_group_link(msg):
             raise Hate("[AD] 本群不允许群宣传")
-        elif gs['Sad'] and tool.have_alley_link(msg):
+        elif gsd['Sad'] and tool.have_alley_link(msg):
             raise Hate("[AD] 本群不允许社区宣传")
 
     # And F-user should be blocked
-    if m.safe ==0:
+    if m.trust ==0:
         raise Hate("[Isolate] 用户被本群隔离")
-    if m.safe ==-1:
+    if m.trust ==-1:
         raise Hate("<Yunhu-Core> 用户被云湖核心统一隔离")
 
 
-async def _slow_detect(m:GroupMessage, gs, x:Context= x):
+async def _slow_detect(m:GroupMessage, gsd):
     # Detect Text
     if m.textual:
-        if m.safe ==5 or not _detect_content(m, gs):
-            await _detect_content_by_ai(m, gs)
+        if m.trust ==5 or not _detect_content(m, gsd):
+            await _detect_content_by_ai(m, gsd)
 
     # Pass S-user.
-    if m.safe ==5:
+    if m.trust ==5:
         return True
 
     # Detect History
-    # _detect_history(m, gs, ai_point)
+    _detect_history(m, gsd)
 
 # --------------------------------
 # Related Detect Function. -------
 
 # Content.
-async def _detect_content(m:GroupMessage, gs, x:Context= x):
+async def _detect_content(m:GroupMessage, gsd, x:Context= x):
     # Pass V-word
-    if  any(w in m.mcomsg            for w in gs['wordV']['wd']) or \
-        any(x.re.search(p, m.mcomsg) for p in gs['wordV']['zz']):
+    if  any(w in m.mcomsg            for w in gsd['wordV']['wd']) or \
+        any(x.re.search(p, m.mcomsg) for p in gsd['wordV']['zz']):
         return True
 
     # Stop F-word    
-    for w in gs['wordF']['wd']:
+    for w in gsd['wordF']['wd']:
         if w in m.mcomsg:
             raise Hate("<Word> 违禁词", level= 1, detail= {'word': w})
-    for p in gs['wordF']['zz']:
+    for p in gsd['wordF']['zz']:
         if x.re.search(p, m.mcomsg):
             raise Hate("<Word> 违禁词", level= 1, detail= {'word': p})
 
 
-async def _detect_content_by_ai(m:GroupMessage, gs, x:Context= x):
+async def _detect_content_by_ai(m:GroupMessage, gsd, x:Context= x):
     ai_point = 0
 
     score_data = x.pick(x.Temp, ('ai_point', m.gid)) or {}
@@ -133,11 +137,12 @@ async def _detect_content_by_ai(m:GroupMessage, gs, x:Context= x):
     mode, limit = 0, 2
     if m.credit >50:
         mode, limit = 1, 4   # open
-    elif m.safe <=1 or score >0:
+    elif m.trust <=1 or score >0:
         mode, limit = -1, 1  # strict
 
     # 3. Ai check
     ai_point = await ai.check_content(m.mcomsg, m.parent, mode, m.msgcode)
+    m.aicheck = ai_point
 
     # 4. Calculate new cate and point
     if ai_point ==0:
@@ -157,21 +162,20 @@ async def _detect_content_by_ai(m:GroupMessage, gs, x:Context= x):
             32: "色情图片",
             34: "敏感言论",
         }.get(cate)
-        if label and gs.get(label):
+        if label and gsd.get(label):
             raise Hate(f"<Ai> {label}", level=1)
 
 
 # History.
-def _detect_history(m:GroupMessage, gs, ap, x:Context= x):
-    # Second, let's check frequent.
+def _detect_history(m:GroupMessage, gsd):
     histories = _detect_frequent(m)
 
-    if gs['骚扰诈骗']:
+    if gsd['骚扰诈骗']:
         scam_g = histories['s']['sames']
-        if len(scam_g) >=3 and m.safe <=1:         # >=3 within this group
-            _detect_scam_content(m, scam_g, ap)
+        if len(scam_g) >=3 and m.trust <=1:        # >=3 within this group
+            _detect_scam_content(m, scam_g)
 
-    if gs['刷屏炸群']:
+    if gsd['刷屏炸群']:
         sames, diffs = histories['g']['sames'], histories['g']['diffs']
         if   len(sames) >=6 or len(diffs) >=6:     # >=6 within this msg
             raise Hate("[Special] 刷屏")
@@ -213,12 +217,12 @@ def _detect_frequent(m:GroupMessage):
     return histories
 
 
-def _detect_scam_content(m:GroupMessage, groups, ap, x:Context= x):
+def _detect_scam_content(m:GroupMessage, groups, x:Context= x):
     # To judge on different diversity, you can use the warning score.
     warn = 0
 
     # Diversity 1: User Credit
-    warn += 14 if m.safe ==-1 else 0
+    warn += 14 if m.trust ==-1 else 0
     warn += 3 if m.same ==f"用户{m.sid}" else 0
     warn += 3 if "defalut-avatars" in m.sava else 0 
 
@@ -228,7 +232,7 @@ def _detect_scam_content(m:GroupMessage, groups, ap, x:Context= x):
             warn += 17
         if tool.has_external_link(m.mcomsg):
             warn += 14
-        if ap ==0:
+        if m.aicheck ==0:
             warn -= 5
 
     # Diversity 3: Image

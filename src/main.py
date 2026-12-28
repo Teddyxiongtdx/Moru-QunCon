@@ -36,8 +36,7 @@ async def fundo_normal_group_response(ep:Event):
     m = GroupMessage.load(ep, setting.get_gs, setting.get_us)
 
     # Check: Sender.
-    safe = await defender.root(m, "user", m.gs, m.ss)
-    if safe ==False:
+    if await defender.root(m, "user") ==False:
         return
 
     # Command: Group.
@@ -45,10 +44,8 @@ async def fundo_normal_group_response(ep:Event):
         return 
 
     # Check: Content.
-    if safe ==None:
-        safe = await defender.root(m, "msg", m.gs, m.ss)
-        if safe ==False:
-            return
+    if await defender.root(m, "msg") ==False:
+        return
 
     # Command: Link.
     await command.link(m, m.msg, must_show= False)

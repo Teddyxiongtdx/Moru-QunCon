@@ -196,9 +196,11 @@ class GroupMessage:
     parent:   str
     parentid: str
     textual:  bool
-    safe:     int
+    trust:    int
     credit:   int
     msgcode:  int
+    aicheck:  int = 0
+    secure:   bool = None
 
     @classmethod
     async def load(cls, ep:Event, get_gs, get_us):
@@ -222,10 +224,9 @@ class GroupMessage:
             (credit < 0 and gs['cloudF'],                           -1),
             (sid in gs['userS'] or (credit > 20 and gs['cloudS']),   5),
         ]
-        safe = next((v for cond, v in rules if cond), 1)
 
         mcomsg = msg or str(mco)
-        msgcode = xxhash.xxh3_64_intdigest(mcomsg.encode())
+        msgcode = xxhash.xxh3_64_intdigest(mcomsg[:50].encode())
 
         return cls(
             ep=       ep,
@@ -246,7 +247,7 @@ class GroupMessage:
             parent=   mco.get('parent', ""),
             parentid= raw['message'].get('commandId', 0),
             textual=  ttype in ('text', 'markdown', 'html', 'post', 'form'),
-            safe=     safe,
+            trust=    next((v for cond, v in rules if cond), 1),
             credit=   credit,
             msgcode=  msgcode
         )
