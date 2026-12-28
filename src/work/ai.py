@@ -80,13 +80,10 @@ class Ai:
 
         try:
             result = await call()
-
         except APITimeoutError:
             return default
-        
         except APIError:
             return default
-        
         except Exception:
             x.logger.error("[ai.py] AI Error.", exc_info=True)
             return default
@@ -109,9 +106,9 @@ class Ai:
 
     async def check_content(self, text:str, parent:str):
         if parent:
-            raw = f"> Reply Bot: {parent}\n---\n{text}"
+            raw = f"> Reply Bot: {parent[:40]}\n---\n{text[:40]}"
         else:
-            raw = text
+            raw = text[:40]
 
         return await self._cached_check(
             self._cache_content,
