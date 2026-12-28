@@ -75,7 +75,7 @@ async def fundo_group_join(ep: Event):
     kill = ss['credit'] <0
     await show.member_movement(gid, uid, ep, gs['setting']['information']['welcomes'], kill)
 
-    if kill:
+    if kill and gs['setting']['information']['judges']['black']:
         await x.yh.Api.call("yunhu.kick", group_id= gid, user_id= uid)
     else:
         await defender.newman(gs['setting']['information']['judges'], gid, uid, ep)

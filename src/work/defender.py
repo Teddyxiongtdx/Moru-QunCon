@@ -415,7 +415,7 @@ def _recorder(m:GroupMessage, records, why, x:Context= x):
 # Other Detections. --------------
 
 async def newman(judges, gid, uid, ep):
-    people, online, every = judges
+    people, online, every = judges['avator'], judges['date'], judges['answer']
 
     if every:
         await x.yh.Api.call("yunhu.ban", group_id= gid, user_id= uid, duration= 43200)
