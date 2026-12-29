@@ -14,7 +14,7 @@ async def fundo_execution(ep:Event):
     x.GList = await x.db.aget('GList', [])
 
     ai.load(**x.env.AI)
-    ai.start_s()
+    await ai.start_s()
 
     x.logger.warning("[main.py/Init] init.complete")
     await x.yh.Send.To("group", x.env.MYGROUP).Text("init.complete")

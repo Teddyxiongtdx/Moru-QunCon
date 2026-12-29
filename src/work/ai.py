@@ -17,7 +17,7 @@ CONTENT_PROMPT = (x.env.PRO_DIR /"content.txt").read_text(encoding="utf-8")
 # Class Sentence. ----------------
 
 class SentenceSearcher:
-    def __init__(self, model_name= "BAAI/bge-small-zh-v1.5"):
+    def __init__(self, model_name= x.env.PRO_DIR /"bge-small-zh"):
         self.model = SentenceTransformer(model_name)
         self.sentences = []
         self.labels = []
@@ -29,7 +29,7 @@ class SentenceSearcher:
 
     async def abuild(self, table):
         self.sentences = [s for s, _ in table]
-        self.labels    = [l for _, l in table]
+        self.labels    = [int(l) for _, l in table]
 
         embs = await asyncio.to_thread(
             self.model.encode, 
@@ -101,17 +101,17 @@ class SentenceSearcher:
 class Ai:
     def __init__(self):
         self._debug = True
-        self.s = SentenceSearcher()
+        self.s:SentenceSearcher = SentenceSearcher()
 
         self.AIS: dict[str, AsyncOpenAI] = {}
         self._cache_link: dict[str, int] = {}
         self._cache_content: dict[str, int] = {}
 
     async def start_s(self):
-        with x.env.PRO_DIR /"table.csv".open("r", encoding="utf-8") as f:
+        with (x.env.PRO_DIR / "table.csv").open("r", encoding="utf-8") as f:
             table = list(x.csv.reader(f))
 
-        await self.s.build(table)
+        await self.s.abuild(table)
 
     # --------------------------------
     # First, load model. -------------
@@ -213,7 +213,7 @@ class Ai:
         if parent:
             raw = f"> Reply Bot: {parent[:40]}\n---\n{text[:40]}"
 
-        prompt = self._prompt(text, strict)
+        prompt = await self._prompt(text, strict)
         x.logger.info(prompt)
         call = lambda: self._classify(prompt, raw, "default")
         process = lambda data: data.get('type')
@@ -226,11 +226,12 @@ class Ai:
         self._debug_log(raw, result, strict)
         return result
 
-    def _prompt(self, text, strict):
+    async def _prompt(self, text, strict):
         if strict:
-            resp = self.s.asearch(text, equal=1, diff=2)
+            resp = await self.s.asearch(text, equal=1, diff=2)
         else:
-            resp = self.s.asearch(text, equal=2, diff=1)
+            resp = await self.s.asearch(text, equal=2, diff=1)
+        x.logger.info(resp)
 
         prompt = CONTENT_PROMPT
         if not resp:
