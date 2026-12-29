@@ -33,7 +33,7 @@ async def fundo_notice_setting(ep:Event):
 
 @message.on_group_message()
 async def fundo_normal_group_response(ep:Event):
-    m = GroupMessage.load(ep, setting.get_gs, setting.get_us)
+    m = await GroupMessage.load(ep, setting.get_gs, setting.get_us)
 
     # Check: Sender.
     if await defender.root(m, "user") ==False:

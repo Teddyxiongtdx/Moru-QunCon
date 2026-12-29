@@ -128,7 +128,7 @@ async def _detect_content_by_ai(m:GroupMessage, gsd, x:Context= x):
     score_data = x.pick(x.Temp, ('ai_point', m.gid)) or {}
     if len(score_data) ==0:
         x.put(x.Temp, ('ai_point', m.gid), score_data)
-    cate, score = score_data.get(m.sid, 0)
+    score = score_data.get(m.sid, 0)
 
     # 1. Ai pass word
     if False:
@@ -145,14 +145,10 @@ async def _detect_content_by_ai(m:GroupMessage, gsd, x:Context= x):
     ai_cate = await ai.check_content(m.mcomsg, m.parent, strict, m.msgcode)
     m.aicheck = ai_cate
 
-    # 4. Calculate new cate and point
-    if ai_cate ==0:
-        if score >0:
-            score_data[m.sid] = score -1   # Safe content: fall back.
-    elif ai_cate == cate or cate == 0:
-        score_data[m.sid] = score +1     # Unsafe content: rise up.
-    else:
-        score_data[m.sid] = 1        # Different category: change category.
+    # 4. Calculate
+    rules = [(ai_cate ==0 and score >0, -1), (ai_cate !=0, 1)]
+    score += next((v for cond, v in rules if cond), 0)
+    score_data[m.sid] = score
 
     # 5. Raise
     if score >=limit:

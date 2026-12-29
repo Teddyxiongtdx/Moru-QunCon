@@ -217,12 +217,12 @@ class GroupMessage:
         else:
             msg = mco.get('text', "")
 
-        credit = ss['credit']
+        credit, gsd = ss['credit'], gs['setting']['defender']
         rules = [
-            (sid in gs['userV'] or (credit > 20 and gs['cloudV']),  10),
-            (sid in gs['userF'],                                     0),
-            (credit < 0 and gs['cloudF'],                           -1),
-            (sid in gs['userS'] or (credit > 20 and gs['cloudS']),   5),
+            (sid in gsd['userV'] or (credit > 20 and gsd['cloudV']),  10),
+            (sid in gsd['userF'],                                     0),
+            (credit < 0 and gsd['cloudF'],                           -1),
+            (sid in gsd['userS'] or (credit > 20 and gsd['cloudS']),   5),
         ]
 
         mcomsg = msg or str(mco)

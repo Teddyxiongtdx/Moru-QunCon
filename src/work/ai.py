@@ -16,6 +16,8 @@ STRICT_CONTENT_PROMPT = CONTENT_PROMPT.replace(pattern, f"{pattern} Do not let v
 
 class Ai:
     def __init__(self):
+        self._debug = True
+
         self.AIS: dict[str, AsyncOpenAI] = {}
         self._cache_link: dict[str, int] = {}
         self._cache_content: dict[str, int] = {}
@@ -68,18 +70,18 @@ class Ai:
     # --------------------------------
     # Third, Use ask. ----------------
 
-    async def _classify(self, prompt:str, content:str, name:str, field:str):
+    async def _classify(self, prompt:str, content:str, name:str):
         messages = [
             {'role': "system", 'content': prompt},
             {'role': "user", 'content': content},
         ]
-        result = await self.ask_json(messages, name= name, temperature= 0.1, max_tokens= 50)
-        return result.get(field)
+        return await self.ask_json(messages, name= name, temperature= 0.1, max_tokens= 50)
     
 
-    async def _check(self, call, default= None):
+    async def _check(self, call, process, default= None):
         try:
-            result = await call()
+            resp = await call()
+            result = process(resp)
         except APITimeoutError:
             return default
         except APIError:
@@ -94,11 +96,11 @@ class Ai:
             return result
 
 
-    async def _cached_check(self, cache:dict, key:str, call, default):
+    async def _cached_check(self, cache:dict, key:str, call, process, default):
         if key in cache:
             return cache[key]
 
-        result = await self._check(call, default)
+        result = await self._check(call, process, default)
 
         cache[key] = result
         x.logger.info(result)
@@ -110,7 +112,8 @@ class Ai:
         return await self._cached_check(
             self._cache_link,
             link,
-            lambda: self._classify(LINK_PROMPT, link, "default", "safe"),
+            lambda: self._classify(LINK_PROMPT, link, "default"),
+            lambda data: data.get('safe'),
             default= 1,
         )
 
@@ -118,17 +121,24 @@ class Ai:
         raw = text[:40]
         if parent:
             raw = f"> Reply Bot: {parent[:40]}\n---\n{text[:40]}"
-            
+
         prompt = STRICT_CONTENT_PROMPT if strict else CONTENT_PROMPT
-        call = lambda: self._classify(prompt, raw, "default", "type")
+        call = lambda: self._classify(prompt, raw, "default")
+        process = lambda data: data.get('type')
 
         if parent or strict == -1:
-            result = await self._check(call, default=0)
+            result = await self._check(call, process, default=0)
         else:
-            result = await self._cached_check(self._cache_content, msgcode, call, default=0)
+            result = await self._cached_check(self._cache_content, msgcode, call, process, default=0)
 
         self._debug_log(raw, result, strict)
         return result
+
+    def content(data):
+        for i in range(1,7):
+            if data.get(f"{i}", 0)==1:
+                return i
+        return 0
 
     def _debug_log(self, raw: str, result: int, strict: bool) -> None:
         if self._debug and result != 0:
