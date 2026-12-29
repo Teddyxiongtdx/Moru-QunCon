@@ -3,29 +3,120 @@ from .context import x
 from openai import AsyncOpenAI, APITimeoutError, APIError
 from typing import Any
 
+from sentence_transformers import SentenceTransformer
+import os, json, asyncio
+import faiss, numpy as np
+
 # --------------------------------
 # Prompts. -----------------------
 
-LINK_PROMPT    = (x.env.PRO_DIR / "link.txt"   ).read_text(encoding="utf-8")
-CONTENT_PROMPT = (x.env.PRO_DIR / "content.txt").read_text(encoding="utf-8")
-pattern = "should be 0."
-STRICT_CONTENT_PROMPT = CONTENT_PROMPT.replace(pattern, f"{pattern} Do not let violations slide.")
+LINK_PROMPT    = (x.env.PRO_DIR /"link.txt"   ).read_text(encoding="utf-8")
+CONTENT_PROMPT = (x.env.PRO_DIR /"content.txt").read_text(encoding="utf-8")
 
 # --------------------------------
-# Class. -------------------------
+# Class Sentence. ----------------
+
+class SentenceSearcher:
+    def __init__(self, model_name= "BAAI/bge-small-zh-v1.5"):
+        self.model = SentenceTransformer(model_name)
+        self.sentences = []
+        self.labels = []
+        self.index_eq = None
+        self.index_ne = None
+        self.map_eq = None
+        self.map_ne = None
+        self.finish_init = False
+
+    async def abuild(self, table):
+        self.sentences = [s for s, _ in table]
+        self.labels    = [l for _, l in table]
+
+        embs = await asyncio.to_thread(
+            self.model.encode, 
+            self.sentences,
+            convert_to_tensor= False,
+            normalize_embeddings= True,
+            batch_size=64,
+        )
+        embs = np.asarray(embs, dtype='float32')
+        dim = embs.shape[1]
+
+        eq_idx = [i for i, l in enumerate(self.labels) if l == 0]
+        ne_idx = [i for i, l in enumerate(self.labels) if l != 0]
+
+        self.map_eq = np.array(eq_idx, dtype='int64')
+        self.map_ne = np.array(ne_idx, dtype='int64')
+
+        def _build_index(idx_list):
+            idx = faiss.IndexFlatIP(dim)
+            if idx_list:
+                v = embs[idx_list].copy()
+                faiss.normalize_L2(v)
+                idx.add(v)
+            return idx
+
+        self.index_eq, self.index_ne = await asyncio.gather(
+            asyncio.to_thread(_build_index, eq_idx),
+            asyncio.to_thread(_build_index, ne_idx),
+        )
+        self.finish_init = True
+
+    def _search_one(self, q_emb, index, mapping, k) -> list:
+        n = index.ntotal
+        if n == 0 or k <= 0:
+            return []
+        k = min(k, n)
+        scores, inds = index.search(q_emb, k)
+        out = []
+        for s, i in zip(scores[0], inds[0]):
+            if i < 0:
+                continue
+            orig = int(mapping[i])
+            out.append({
+                'index':    orig,
+                'sentence': self.sentences[orig],
+                'label':    self.labels[orig],
+                'score':    float(s),
+            })
+        return out
+
+    async def asearch(self, query, equal=2, diff=1) -> list:
+        if not self.finish_init:
+            return []
+        
+        q_emb = await asyncio.to_thread(
+            self.model.encode, [query],
+            convert_to_tensor=False, normalize_embeddings=True,
+        )
+        q_emb = np.asarray(q_emb, dtype='float32')
+        faiss.normalize_L2(q_emb)
+
+        eq_results = self._search_one(q_emb, self.index_eq, self.map_eq, equal)
+        ne_results = self._search_one(q_emb, self.index_ne, self.map_ne, diff)
+        return eq_results + ne_results
+
+# --------------------------------
+# Class OpenAi. ------------------
 
 class Ai:
     def __init__(self):
         self._debug = True
+        self.s = SentenceSearcher()
 
         self.AIS: dict[str, AsyncOpenAI] = {}
         self._cache_link: dict[str, int] = {}
         self._cache_content: dict[str, int] = {}
 
+    async def start_s(self):
+        with x.env.PRO_DIR /"table.csv".open("r", encoding="utf-8") as f:
+            table = list(x.csv.reader(f))
+
+        await self.s.build(table)
+
     # --------------------------------
     # First, load model. -------------
 
-    def load(self, name, model, url, key, timeout=3.0, **client_kwargs):
+    def load(self, name, model, url, key, timeout= 3.0, **client_kwargs):
         client = AsyncOpenAI(
             base_url=url,
             api_key=key,
@@ -117,16 +208,17 @@ class Ai:
             default= 1,
         )
 
-    async def check_content(self, text: str, parent: str, strict: bool, msgcode: int) -> int:
+    async def check_content(self, text:str, parent:str, strict:bool, msgcode:int) -> int:
         raw = text[:40]
         if parent:
             raw = f"> Reply Bot: {parent[:40]}\n---\n{text[:40]}"
 
-        prompt = STRICT_CONTENT_PROMPT if strict else CONTENT_PROMPT
+        prompt = self._prompt(text, strict)
+        x.logger.info(prompt)
         call = lambda: self._classify(prompt, raw, "default")
         process = lambda data: data.get('type')
 
-        if parent or strict == -1:
+        if parent or strict:
             result = await self._check(call, process, default=0)
         else:
             result = await self._cached_check(self._cache_content, msgcode, call, process, default=0)
@@ -134,11 +226,21 @@ class Ai:
         self._debug_log(raw, result, strict)
         return result
 
-    def content(data):
-        for i in range(1,7):
-            if data.get(f"{i}", 0)==1:
-                return i
-        return 0
+    def _prompt(self, text, strict):
+        if strict:
+            resp = self.s.asearch(text, equal=1, diff=2)
+        else:
+            resp = self.s.asearch(text, equal=2, diff=1)
+
+        prompt = CONTENT_PROMPT
+        if not resp:
+            return prompt
+
+        prompt += "\n\nExamples:"
+        for data in resp:
+            prompt += f"\n  {data['sentence']} -> {json.dumps({'type': data['label']})}"
+        return prompt
+        
 
     def _debug_log(self, raw: str, result: int, strict: bool) -> None:
         if self._debug and result != 0:

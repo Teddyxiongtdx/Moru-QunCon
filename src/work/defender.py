@@ -92,7 +92,7 @@ def _quick_detect(m:GroupMessage, gsd):
 async def _slow_detect(m:GroupMessage, gsd):
     # Detect Text
     if m.textual:
-        if m.trust ==5 or not _detect_content(m, gsd):
+        if m.trust ==5 or not await _detect_content(m, gsd):
             await _detect_content_by_ai(m, gsd)
 
     # Pass S-user.

@@ -2,6 +2,7 @@
 **/config/*.toml
 
 prompts/
+bge-small-zh/
 logs/
 __pycache__/
 *.pyc
