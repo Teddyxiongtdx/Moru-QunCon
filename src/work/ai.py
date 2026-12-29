@@ -9,7 +9,6 @@ from typing import Any
 LINK_PROMPT    = (x.env.PRO_DIR / "link.txt"   ).read_text(encoding="utf-8")
 CONTENT_PROMPT = (x.env.PRO_DIR / "content.txt").read_text(encoding="utf-8")
 pattern = "should be 0."
-BROAD_CONTENT_PROMPT = CONTENT_PROMPT.replace(pattern, f"{pattern} Double check when result is not 0.")
 STRICT_CONTENT_PROMPT = CONTENT_PROMPT.replace(pattern, f"{pattern} Do not let violations slide.")
 
 # --------------------------------
@@ -20,7 +19,6 @@ class Ai:
         self.AIS: dict[str, AsyncOpenAI] = {}
         self._cache_link: dict[str, int] = {}
         self._cache_content: dict[str, int] = {}
-        self._cache_broad_content: dict[str, int] = {}
 
     # --------------------------------
     # First, load model. -------------
@@ -116,28 +114,24 @@ class Ai:
             default= 1,
         )
 
-    async def check_content(self, text: str, parent: str, mode: int, msgcode: int) -> int:
-        prompt = {
-            1:  BROAD_CONTENT_PROMPT,
-            -1: STRICT_CONTENT_PROMPT,
-        }.get(mode, CONTENT_PROMPT)
-
+    async def check_content(self, text: str, parent: str, strict: bool, msgcode: int) -> int:
         raw = text[:40]
-        call = lambda: self._classify(prompt, raw, "default", "type")
-        cache = self._cache_broad_content if mode == 1 else self._cache_content
         if parent:
             raw = f"> Reply Bot: {parent[:40]}\n---\n{text[:40]}"
+            
+        prompt = STRICT_CONTENT_PROMPT if strict else CONTENT_PROMPT
+        call = lambda: self._classify(prompt, raw, "default", "type")
 
-        if parent or mode == -1:
+        if parent or strict == -1:
             result = await self._check(call, default=0)
         else:
-            result = await self._cached_check(cache, msgcode, call, default=0)
+            result = await self._cached_check(self._cache_content, msgcode, call, default=0)
 
-        self._debug_log(raw, result, mode)
+        self._debug_log(raw, result, strict)
         return result
 
-    def _debug_log(self, raw: str, result: int, mode: int) -> None:
+    def _debug_log(self, raw: str, result: int, strict: bool) -> None:
         if self._debug and result != 0:
-            x.yh.Send.To("user", x.env.MY).Text(f"{raw} -> {result} by {mode}")
+            x.yh.Send.To("user", x.env.MY).Text(f"{raw} -> {result}{'(strict)' if strict else ''} ")
 
 ai = Ai()

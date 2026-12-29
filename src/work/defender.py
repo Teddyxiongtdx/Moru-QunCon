@@ -135,14 +135,14 @@ async def _detect_content_by_ai(m:GroupMessage, gsd, x:Context= x):
         return
 
     # 2. Ai prompt alter
-    mode, limit = 0, 1
+    strict, limit = False, 1
     if m.credit >50:
-        mode, limit = 1, 2   # open
+        strict, limit = False, 2   # open
     elif m.trust <=1 or score >0:
-        mode, limit = -1, 1  # strict
+        strict, limit = True, 1  # strict
 
     # 3. Ai check
-    ai_cate = await ai.check_content(m.mcomsg, m.parent, mode, m.msgcode)
+    ai_cate = await ai.check_content(m.mcomsg, m.parent, strict, m.msgcode)
     m.aicheck = ai_cate
 
     # 4. Calculate new cate and point
