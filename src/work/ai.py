@@ -177,6 +177,12 @@ class Ai:
             return default
         except APIError:
             return default
+        except ValueError as e:
+            msg = str(e)
+            if "high risk" in msg.lower() or "rejected" in msg.lower():
+                return None
+            else:
+                return default
         except Exception:
             x.logger.error("[ai.py] AI Error.", exc_info=True)
             return default
@@ -224,6 +230,9 @@ class Ai:
             result = await self._cached_check(self._cache_content, msgcode, call, process, default=0)
 
         self._debug_log(raw, result, strict)
+        
+        if result is None:
+            return -1
         return result
 
     async def _prompt(self, text, strict):

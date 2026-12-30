@@ -158,8 +158,9 @@ async def _detect_content_by_ai(m:GroupMessage, gsd, x:Context= x):
             3: "人身攻击",
             6: "色情淫污",
             5: "敏感言论",
+            -1: "极度危险"
         }.get(ai_cate)
-        if label and gsd.get(label):
+        if label and gsd.get(label, False):
             raise Hate(f"<Ai> {label}", level=1)
 
 # --------------------------------

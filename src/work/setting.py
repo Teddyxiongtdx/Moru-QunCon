@@ -135,6 +135,7 @@ def _setting(s= None, version= "", x:Context= x):
             '人身攻击': x.pick(s,('23.3','selectStatus'),[False]*5)[2],
             '色情淫污': x.pick(s,('23.3','selectStatus'),[False]*5)[3],
             '敏感言论': x.pick(s,('23.3','selectStatus'),[False]*5)[4],
+            '极度危险': True,
             'aiprompt': x.pick(s,('23.4','value'),""),
         },
         'switch': {
