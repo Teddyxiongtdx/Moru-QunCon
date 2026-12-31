@@ -1,7 +1,8 @@
 # show.py
 from .context import x, Context, Event
-from . import tool
+from . import tool, turn
 from datetime import datetime, timezone, timedelta
+import asyncio
 
 # --------------------------------
 # Link Render. -------------------
@@ -49,6 +50,22 @@ summary_style = "background:{c};color:#fff;border-radius:99px;padding:2px 6px;ma
 
 # --------------------------------
 # Param Responser. ---------------
+
+async def dlt_lot(uids, gids):
+    tasks = []
+    ids = await turn.semsg(gids, uids, before= 100, page=3, style= "id")
+    x.logger.info(f"{gids}, {uids}, {ids}")
+    for i, id in enumerate(ids, start=1):
+        tasks.append(x.yh.Api.call("yunhu.recall", msg_id= id[0], chat_id= id[1], chat_type= "group"))
+        if i%5==0:
+            await asyncio.gather(*tasks, return_exceptions= True)
+            tasks = []
+            await asyncio.sleep(0.4)
+    if tasks:
+        await asyncio.gather(*tasks, return_exceptions= True)
+
+    return ids
+
 
 async def yh_board(board, ttype, chat_id, chat_type= "group"):
     await x.yh.Send.To(chat_type, chat_id).Board(board, content_type= ttype.lower())

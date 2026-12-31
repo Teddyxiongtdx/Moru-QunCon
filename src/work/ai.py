@@ -3,7 +3,6 @@ from .context import x
 from openai import AsyncOpenAI, APITimeoutError, APIError
 from typing import Any
 
-from sentence_transformers import SentenceTransformer
 import os, json, asyncio
 import faiss, numpy as np
 
@@ -18,7 +17,8 @@ CONTENT_PROMPT = (x.env.PRO_DIR /"content.txt").read_text(encoding="utf-8")
 
 class SentenceSearcher:
     def __init__(self, model_name= x.env.PRO_DIR /"bge-small-zh"):
-        self.model = SentenceTransformer(model_name)
+        self.model = None
+        self.model_name = model_name
         self.sentences = []
         self.labels = []
         self.index_eq = None
@@ -28,6 +28,11 @@ class SentenceSearcher:
         self.finish_init = False
 
     async def abuild(self, table):
+        if not table:
+            return
+        
+        from sentence_transformers import SentenceTransformer
+        self.model = SentenceTransformer(self.model_name)
         self.sentences = [s for s, _ in table]
         self.labels    = [int(l) for _, l in table]
 
@@ -111,7 +116,8 @@ class Ai:
         with (x.env.PRO_DIR / "table.csv").open("r", encoding="utf-8") as f:
             table = list(x.csv.reader(f))
 
-        await self.s.abuild(table)
+        if table:
+            await self.s.abuild(table)
 
     # --------------------------------
     # First, load model. -------------
@@ -230,7 +236,7 @@ class Ai:
             result = await self._cached_check(self._cache_content, msgcode, call, process, default=0)
 
         self._debug_log(raw, result, strict)
-        
+
         if result is None:
             return -1
         return result

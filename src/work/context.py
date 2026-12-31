@@ -26,7 +26,8 @@ class Env:
         self.VERSIONS   = ["0.0.1"]
         self.MY         = "7384288"
         self.MYGROUP    = "911529425"
-        self.SAFEGROUPS = configs.get("bot_admingroup", ["934215405","867108240"])
+        self.SAFEGROUP  = "867108240"
+        self.SAFEGROUPS = "867108240"
         self.WHITGROUPS = configs.get("white_groups", ["911529425"])
         self.SAFEBOTS   = configs.get("safe_bots", ["68081662","30858771","70471147"])
         self.SKYURL     = sdk.config.getConfig("QunCon.safe_sky", {}).get('url')

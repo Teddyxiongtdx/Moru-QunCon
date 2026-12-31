@@ -154,20 +154,8 @@ async def admin_kill(request: HttpRequest):
     gids = data.get('gids')
     if not uids:
         raise ValueError("Missing uids.")
-    if not gids:
-        gids = x.env.WHITGROUPS
     
-    tasks = []
-    ids = await turn.semsg(gids, uids, before= 100, page=3, style= "id")
-    x.logger.info(f"{gids}, {uids}, {ids}")
-    for i, id in enumerate(ids, start=1):
-        tasks.append(x.yh.Api.call("yunhu.recall", msg_id= id[0], chat_id= id[1], chat_type= "group"))
-        if i%5==0:
-            await asyncio.gather(*tasks, return_exceptions= True)
-            tasks = []
-            await asyncio.sleep(0.4)
-    if tasks:
-        await asyncio.gather(*tasks, return_exceptions= True)
+    ids = show.dlt_lot(uids, gids or x.env.WHITGROUPS)
     
     return _ok(uids= uids, gids= gids, len= len(ids))
 

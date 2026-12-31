@@ -97,10 +97,36 @@ async def fundo_buttons(ep: Event):
     if ep.get('detail_type')!="yunhu_button_click":
         return
 
-
 @notice.on_friend_add()
 async def fundo_introduce_botself(ep: Event):
     await command.help(SimpleNamespace(ep=ep))
+
+
+# --------------------------------
+# 6. Black -----------------------
+
+async def fundo_ub(ep, *, action, op, work, info=""):
+    uid = ep['data']['userId']
+    us = await setting.get_us(uid)
+    new_credit = work(us['credit'])
+    if new_credit != us['credit']:
+        us['credit'] = new_credit
+        await setting.us_write(us, uid)
+
+    await x.yh.Send.To("group", x.env.SAFEGROUP).Html(
+        f'<details><summary style="color:#0066cc;">{uid} {action}</summary>'
+        f'<div style="padding:10px;border-left:2px solid #0066cc;">处理操作：{op}黑名单<br>'
+        f'处理人员：{uid}{info}</div></details>'
+    )
+
+@x.sdk.lifecycle.on("unified_blacklist.new")
+async def on_new(ep):
+    ids = await show.dlt_lot(ep['data']['userId'], x.env.WHITGROUPS)
+    await fundo_ub(ep, action="fall -20", op="判为", work=lambda c: -20, info=f"<br>撤回：{len(ids)}条")
+
+@x.sdk.lifecycle.on("unified_blacklist.del")
+async def on_del(ep):
+    await fundo_ub(ep, action="rise 10+", op="不再", work=lambda c: 10 if c <10 else c)
 
 # --------------------------------
 # Start the program. -------------
