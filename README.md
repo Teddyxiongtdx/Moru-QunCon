@@ -1,5 +1,10 @@
 # QunCon
 
+[![GitHub License](https://img.shields.io/github/license/Teddyxiongtdx/Moru-QunCon)](https://www.gnu.org/licenses/gpl-3.0.html)
+[![Moru QunCon](https://img.shields.io/badge/Moru-QunCon-cyan.svg)]()
+[![Yunhu Bot](https://img.shields.io/badge/Bot-Yunhu-purple.svg)]()
+[![ep](https://img.shields.io/badge/SDK-ErisPulse-blue.svg)](https://www.erisdev.com)
+
 New version of "群规"! This is the best version that I have ever made!  
 If you got a copy of the code... You will be impressed by my achievements!  
 Still writing, and one day, it will come to reality.  
