@@ -10,7 +10,8 @@ Still writing, and one day, it will come to reality.
 You can help me with the code if you want. Just make pull request.  
 如果你想，你可以提pr。
 
-This project is free. 本项目是自由的。
+This project is free. LICENSE: GPLv3. 
+本项目是自由的，使用GPL协议。
 
 ## OutLine
 Application -> Execution -> Tools -> Core

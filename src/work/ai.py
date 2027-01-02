@@ -225,23 +225,26 @@ class Ai:
         if parent:
             raw = f"> Reply Bot: {parent[:40]}\n---\n{text[:40]}"
 
-        prompt = await self._prompt(text, strict)
-        x.logger.info(prompt)
+        # First, Model A
+        prompt, best = await self._premodel(text, strict)
+
+        # Second, LLM
         call = lambda: self._classify(prompt, raw, "default")
         process = lambda data: data.get('type')
-
         if parent or strict:
             result = await self._check(call, process, default=0)
         else:
             result = await self._cached_check(self._cache_content, msgcode, call, process, default=0)
-
         self._debug_log(raw, result, strict)
 
+        # Result
         if result is None:
-            return -1
+            result = best
+        if result is None:
+            result = 0
         return result
 
-    async def _prompt(self, text, strict):
+    async def _premodel(self, text, strict):
         if strict:
             resp = await self.s.asearch(text, equal=1, diff=2)
         else:
@@ -250,13 +253,14 @@ class Ai:
 
         prompt = CONTENT_PROMPT
         if not resp:
-            return prompt
+            return prompt, None
 
         prompt += "\n\nExamples:"
+        best = max(resp, key=lambda d: d['score'])
         for data in resp:
             prompt += f"\n  {data['sentence']} -> {json.dumps({'type': data['label']})}"
-        return prompt
-        
+        return prompt, best['label']
+    
 
     def _debug_log(self, raw: str, result: int, strict: bool) -> None:
         if self._debug and result != 0:
